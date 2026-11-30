@@ -70,6 +70,7 @@ figure.fig.narrow { margin-left: 0; margin-right: 0; }
 .fig-sub { color: var(--ink-2); font-size: 0.86rem; margin-bottom: 0.8rem; }
 figcaption { color: var(--ink-2); font-size: 0.84rem; line-height: 1.55; margin-top: 0.7rem; }
 figcaption b { color: var(--ink-1); }
+.post figcaption p { font-size: inherit; color: inherit; line-height: inherit; }
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.1rem; font-size: 0.85rem; color: var(--ink-2); margin-bottom: 0.8rem; }
 .seg { display: inline-flex; border: 1px solid var(--axis); border-radius: 4px; overflow: hidden; }
 .seg button { border: 0; background: transparent; color: var(--ink-2); font-size: 0.82rem; padding: 0.28rem 0.7rem; cursor: pointer; }
@@ -163,7 +164,7 @@ details.methods p, details.methods li { font-size: 0.92rem; }
 <!-- ============ FIGURE 1: interactive hero ============ -->
 <figure class="fig" id="fig1">
 	<div class="fig-title">Figure 1 · Same objective, two geometries</div>
-	<div class="fig-sub">\(K\) classes compete for 8 units. Both panels run the same optimizer, which pushes class directions apart (it minimizes a soft maximum of pairwise cosines). The only difference is whether entries may be negative.</div>
+	<div class="fig-sub">Each <b>row</b> is a class (think "dog", "car", "pasta") and each <b>column</b> is one of 8 units. A cell's color shows how much that unit takes part in representing that class. Both panels start from random rows and follow the same rule: <em>make every pair of classes as different as possible.</em> The only difference: on the left a unit may take part negatively; on the right, as in a ReLU neuron, a unit is either off or positive.</div>
 	<div class="controls">
 		<label>Classes <input type="range" id="f1-k" min="3" max="14" step="1" value="6"> <b id="f1-kv">6</b></label>
 		<label><input type="checkbox" id="f1-h"> Classes come in sibling pairs (siblings may overlap)</label>
@@ -185,7 +186,11 @@ details.methods p, details.methods li { font-size: 0.92rem; }
 			<div class="stats" id="f1-sb"></div>
 		</div>
 	</div>
-	<figcaption><b>Left:</b> with signs allowed, the optimum (for \(K \le 9\)) is a regular simplex with all cosines \(= -1/(K-1)\), in an arbitrary rotation, so every class is smeared across every unit and no unit means anything on its own. <b>Right:</b> with entries forced to be nonnegative, the best possible cosine is 0, and nonnegative vectors reach 0 only by using disjoint units. Each class ends up owning its own neurons. Push \(K\) past 8 and the units must be shared; turn on sibling pairs (siblings are allowed to overlap) and each sibling pair claims its own units, which makes each of those units code the parent category.</figcaption>
+	<figcaption>
+		<p class="mb-2"><b>Left: every class uses every unit.</b> The classes end up evenly spread apart (with up to 9 classes, every pair has the same cosine, \(-1/(K-1)\)). But the whole arrangement can be rotated without changing anything, so each class is a dense mix of all 8 units. Ask what unit 3 means and there is no answer.</p>
+		<p class="mb-2"><b>Right: every class gets its own units.</b> Without negative values, the only way for two classes to be completely different is to never use the same unit. The grid turns into a staircase: one or two dark cells per row, one class per column. Each column is a monosemantic neuron.</p>
+		<p class="mb-0"><b>Try it.</b> Drag <em>Classes</em> above 8: there are no longer enough units to go around, so some must be shared. Then tick <em>sibling pairs</em>, which lets related classes (say, dog and wolf) overlap. The shared units now go to siblings, and a unit shared by dog and wolf stands for their common parent, "canine". The numbers under each panel follow this: how many units each class uses, and how many classes share a unit.</p>
+	</figcaption>
 </figure>
 
 <!-- ============ 1 ============ -->
@@ -694,9 +699,9 @@ const fmtE = v => { const e = Math.floor(Math.log10(v)); return (v / Math.pow(10
 		let cpu = 0, used = 0;
 		for (let k = 0; k < D; k++) { let c = 0; for (let i = 0; i < K; i++) if (Math.abs(U[i][k]) > thr) c++; if (c) { cpu += c; used++; } }
 		const statList = [
-			[(hier ? mxu : mxc).toFixed(2), hier ? "max cosine, non-siblings" : "max cosine between classes"],
-			[(upc / K).toFixed(1), "units used per class"],
-			[used ? (cpu / used).toFixed(1) : "–", "classes per unit"]
+			[(hier ? mxu : mxc).toFixed(2), hier ? "cosine of the most similar unrelated pair" : "cosine of the most similar pair"],
+			[(upc / K).toFixed(1), "units each class uses"],
+			[used ? (cpu / used).toFixed(1) : "–", "classes sharing a unit"]
 		];
 		d3.select(statEl).selectAll("div.stat").data(statList).join(enter => {
 			const d = enter.append("div").attr("class", "stat");
