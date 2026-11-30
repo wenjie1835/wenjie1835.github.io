@@ -286,7 +286,7 @@ $$L_{\text{interf}} \;\approx\; \kappa \sum_j p_j\Big(\frac{n}{m}-1\Big) \;=\; \
 
 <figure class="fig" id="fig3">
 	<div class="fig-title">Figure 2 · Real unembeddings sit on the Welch floor</div>
-	<div class="fig-sub">Mean squared cosine \(\bar c^2\) among the top 32,768 tokens, against hidden width \(m\) (log–log). Hover for values.</div>
+	<div class="fig-sub">Each <b>dot</b> is one model; further right means a wider model. Height shows how much two token directions overlap on average (mean squared cosine). The <b>dashed line</b> is the Welch bound: the least overlap that is mathematically possible for 32,768 directions in that many dimensions. Nothing can go below it. The buttons switch how the embeddings are preprocessed. Hover a dot for its values.</div>
 	<div class="controls">
 		<div class="seg" id="f3-seg">
 			<button data-v="center">Centered</button>
@@ -380,7 +380,11 @@ $$L_{\text{interf}} \;\approx\; \kappa \sum_j p_j\Big(\frac{n}{m}-1\Big) \;=\; \
 		<text x="495" y="269" text-anchor="middle" font-size="12" fill="#52514e">→ disjoint supports: each class owns its neurons</text>
 	</svg>
 	</div>
-	<figcaption>The same collapse objective, two constraint sets. Gray dots are individual samples collapsing onto their class mean (NC1). Without a sign constraint, the means spread into a simplex whose orientation is arbitrary. With a sign constraint, the means can only become orthogonal, and in the positive orthant that pins each class to its own coordinates.</figcaption>
+	<figcaption>
+		<p class="mb-2"><b>How to read it.</b> Each arrow is the average representation of one class. Gray dots are individual examples, already collapsed onto their class average (NC1).</p>
+		<p class="mb-2"><b>Left: values can be negative.</b> The three classes push each other apart until they sit 120° apart, forming a simplex. The whole picture can be rotated without changing anything, so no class is tied to any particular coordinate.</p>
+		<p class="mb-0"><b>Right: values cannot be negative</b> (only the shaded corner is allowed). Now 120° is out of reach. The farthest apart two arrows can get is 90°, and inside the corner the only way to place them at 90° is along the axes. So each class lands on its own neuron, shown in the small grid.</p>
+	</figcaption>
 </figure>
 
 <p>The step from "orthogonal" to "monosemantic" is one line of algebra.</p>
@@ -402,14 +406,17 @@ $$\mathcal{C} \;=\; \sum_{i\neq j} w_{ij}\,\langle u_i,u_j\rangle^2, \qquad w_{i
 
 <figure class="fig" id="fig4">
 	<div class="fig-title">Figure 4 · The overlap budget is spent on relatives</div>
-	<div class="fig-sub">\(m\cdot\bar c^2\) for noun pairs at each WordNet distance (1 = what random packing would give). Each line is one model; darker = wider. Hover a line.</div>
+	<div class="fig-sub">Each <b>line</b> is one model (blue: Pythia, orange: Qwen3; darker means wider). Moving right, the noun pairs become less related in WordNet: from siblings such as <em>dog–wolf</em> (path length 2) to distant pairs such as <em>dog–violin</em> (7+). <b>Height</b> shows how much a pair overlaps compared with two random directions; the dashed line is 1×. Hover a line.</div>
 	<div class="legend">
 		<span><span class="sw" style="background:var(--s1)"></span>Pythia 70M–12B</span>
 		<span><span class="sw" style="background:var(--s2)"></span>Qwen3 0.6B–32B</span>
 		<span><span class="ln"></span>random packing</span>
 	</div>
 	<div class="chart" id="f4"></div>
-	<figcaption><b>Close relatives overlap 13–33× more than chance; strangers sit near the floor.</b> Pairs at path length 7 or more (21.5M of the 22.3M pairs) sit at 1.4–1.8× the random level, while pairs at path length 2 (WordNet siblings, 15k pairs) sit at 13–33×. Wider models are <em>more</em> selective: the sibling excess grows from 13× (Pythia-70M) to 33× (Pythia-12B), because the overlap shared by relatives shrinks more slowly than \(1/m\) (roughly \(m^{-0.6}\)) while everything else follows the floor. All values after removing the top 16 PCs.</figcaption>
+	<figcaption>
+		<p class="mb-2"><b>The overlap budget goes to relatives.</b> Siblings overlap 13–33× more than random directions would. Unrelated pairs, which make up almost all of the 22 million pairs (21.5M at path 7+), sit near the random floor at 1.4–1.8×.</p>
+		<p class="mb-0"><b>Bigger models are more selective.</b> The sibling bonus grows from 13× in Pythia-70M to 33× in Pythia-12B. The floor itself shrinks as 1/m, while relatives keep much of their shared direction, so the gap widens. (All values are computed after removing the top 16 outlier directions.)</p>
+	</figcaption>
 </figure>
 
 <p>The shape is exactly what the cost function predicts: a flat floor for the overwhelming majority of unrelated pairs, and a steep rise for relatives. The overall decomposition is consistent with this. The part of each pairwise overlap that semantic features predict, and the part they do not, <em>both</em> scale as \(m^{-1}\) (slopes −0.99 to −1.06). Semantics decides where overlap goes; the Welch floor decides how much there is.</p>
@@ -462,7 +469,11 @@ $$\big\langle \bar\ell_{\text{animal}},\; \bar\ell_{\text{mammal}} - \bar\ell_{\
 		</g>
 	</svg>
 	</div>
-	<figcaption>Park et al.'s orthogonality, read as a readout condition. Projected onto the parent axis, "mammal" and "bird" land exactly where "animal" does (κ = 0), while an unrelated class such as "vehicle" lands near the origin (κ ≈ −1).</figcaption>
+	<figcaption>
+		<p class="mb-2"><b>How to read it.</b> The dashed gray line is the “is it an animal?” readout. Project each arrow's tip onto that line at a right angle; where it lands is what the readout reports.</p>
+		<p class="mb-2"><b>Mammal and bird land exactly where animal does.</b> What makes them different from each other (the orange segments) sits at a right angle to the readout, so it adds nothing to the answer (κ = 0). <b>Vehicle lands near zero:</b> the readout correctly says no (κ ≈ −1).</p>
+		<p class="mb-0">In one picture: sharing the parent direction is collapse, and keeping the differences at right angles to it is separation.</p>
+	</figcaption>
 </figure>
 
 <p>Is this geometry real, or an artifact of high dimensions? Golechha et al. point out that after whitening, almost everything is almost orthogonal, so near-zero cosines alone prove little.<sup class="cite"><a href="#r20">[20]</a></sup> The fix is to measure interference against a baseline. We define the normalized parent interference</p>
@@ -471,13 +482,16 @@ $$\kappa \;=\; \frac{\langle \bar\ell_p,\, \bar\ell_c - \bar\ell_p\rangle}{\lang
 
 <figure class="fig" id="fig6">
 	<div class="fig-title">Figure 6 · True parents read their children; random classes do not</div>
-	<div class="fig-sub">Bias-corrected parent interference \(\kappa\), median over 459 WordNet edges, in the causal inner product.</div>
+	<div class="fig-sub">Each <b>row</b> is one model. The <b>filled dot</b> asks: if a child class (say "mammal") is fed into its true parent’s readout ("animal"), how much of the parent’s signal survives? The <b>hollow dot</b> asks the same question of a random class at the same depth of the tree. The right end (0) means the full signal survives; the left end (−1) means none does.</div>
 	<div class="legend">
 		<span><span class="sw" style="background:var(--s1)"></span>true parent</span>
 		<span><span class="sw" style="background:#fff;border:2px solid var(--ink-3);width:11px;height:11px"></span>random class, same depth</span>
 	</div>
 	<div class="chart" id="f6"></div>
-	<figcaption><b>The hierarchy is not a high-dimensional artifact.</b> A true parent's readout keeps 55–78% of its signal on a child (κ between −0.22 and −0.45). A random class at the same depth keeps 1–21% (κ between −0.79 and −0.99). The gap holds in every one of the 14 models, from 70M to 32B parameters. The interference is small but not zero: some of what makes a mammal a mammal does register on the animal readout, which is partial collapse rather than perfect factorization.</figcaption>
+	<figcaption>
+		<p class="mb-2"><b>True parents recognize their children; random classes do not.</b> A true parent keeps 55–78% of its signal on a child (κ from −0.22 to −0.45). An unrelated class keeps 1–21%. The long gray bar between the two dots is the hierarchy, and it appears in all 14 models, from 70M to 32B parameters.</p>
+		<p class="mb-0">This rules out the worry that the structure is an accident of high dimensions, where everything looks orthogonal: if it were, a random class would score just as well as the true parent. The filled dots are not exactly at 0. Some of what makes a mammal a mammal still registers on the animal readout, so the collapse is partial rather than perfect.</p>
+	</figcaption>
 </figure>
 
 <details class="methods">
@@ -506,14 +520,18 @@ $$\kappa \;=\; \frac{\langle \bar\ell_p,\, \bar\ell_c - \bar\ell_p\rangle}{\lang
 
 <figure class="fig" id="fig7">
 	<div class="fig-title">Figure 7 · Aligned units need rectification <em>and</em> class structure</div>
-	<div class="fig-sub">Share of hidden units aligned with one class. Dots: one width each (\(m\) = 16 … 256, mean of 3 seeds). Bars: mean over widths. Dark ticks: the same representation in a random basis.</div>
+	<div class="fig-sub">We train the same small network four ways and count how many of its hidden units each line up with a single class (for example, a unit that fires for exactly the "canine" entities). <b>Blue:</b> ReLU units, which are either off or positive. <b>Orange:</b> linear units, which can go negative. Each <b>dot</b> is one network width, the <b>bar</b> is their average, and the <b>dark tick</b> is the count for the same network viewed in a random basis.</div>
 	<div class="legend">
 		<span><span class="sw" style="background:var(--s1)"></span>ReLU hidden layer</span>
 		<span><span class="sw" style="background:var(--s2)"></span>linear hidden layer</span>
 		<span><span class="ln" style="border-top-style:solid;border-top-color:#52514e;width:12px"></span>random-basis null</span>
 	</div>
 	<div class="chart" id="f7"></div>
-	<figcaption><b>Only the rectified layer with a class-structured target develops monosemantic units:</b> 6.4–11.5% of units at every width, against at most 0.4% in a random basis. Remove the rectification and they essentially vanish: 0% at three of five widths and at most 3.6% (null 1.0%) at the largest. Remove the class structure and they vanish entirely, even with ReLU. All four variants follow the same power law in width, so unit alignment and scaling are independent of each other.</figcaption>
+	<figcaption>
+		<p class="mb-2"><b>Monosemantic units need both ingredients.</b> Only ReLU units trained on targets with class structure line up with classes: 6.4–11.5% of units at every width, compared with at most 0.4% in a random basis.</p>
+		<p class="mb-2">Remove the ReLU and they almost disappear: 0% at three of five widths, and at most 3.6% against a 1.0% baseline. Remove the class structure and they disappear completely, even with ReLU.</p>
+		<p class="mb-0">All four networks still improve with width at the same rate. Whether units are monosemantic and how the model scales are separate questions.</p>
+	</figcaption>
 </figure>
 
 <!-- ============ 7 ============ -->
@@ -737,9 +755,9 @@ const fmtE = v => { const e = Math.floor(Math.log10(v)); return (v / Math.pow(10
 	const el = document.getElementById("f3"), cap = document.getElementById("f3-cap");
 	let v = "pc16";
 	const caps = {
-		center: "<b>Centered only.</b> The mean is removed, but a few high-variance outlier directions remain and inflate the overlap to 2–8× the bound. They also make the trend noisy, especially for the Qwen families.",
-		pc16: "<b>Top 16 principal components removed</b> (16 of 512–5,120 dimensions). Every model lands within 1.2–1.8× of the bound, and each family follows it across a 10× range of widths. Fitted slopes: Pythia −1.07, Qwen3 −1.01, Qwen3.5/3.6 −0.86.",
-		xw: "<b>Cross-whitened</b> (covariance estimated on a disjoint half of the vocabulary). Same conclusion with no components discarded: 1.1–1.9× the bound, with fitted slopes of −0.93 to −0.97."
+		center: "<b>Centered only: 2–8× above the line.</b> A few outlier directions are shared by almost every token. They inflate the overlap and scatter the trend, especially for Qwen. The other two buttons remove their effect.",
+		pc16: "<b>Remove 16 outlier directions (out of 512–5,120) and every model sits close to the line,</b> at 1.2–1.8× the minimum possible. As models get wider, the dots fall at the same rate as the line: fitted slopes of −1.07 (Pythia), −1.01 (Qwen3) and −0.86 (Qwen3.5/3.6), against the line's −1. Language models pack their vocabulary about as tightly as geometry allows.",
+		xw: "<b>Cross-whitened: same picture, nothing removed.</b> Every direction is rescaled to equal variance, using statistics from a separate half of the vocabulary. The models sit at 1.1–1.9× the minimum, with slopes of −0.93 to −0.97."
 	};
 	function draw() {
 		const W = widthOf(el), H = Math.round(Math.min(380, Math.max(260, W * 0.55)));
