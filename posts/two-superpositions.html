@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Two Kinds of Superposition | Wenjie Sun</title>
+<meta name="description" content="Clean neurons and superposition-driven scaling are both true. Neural collapse explains why: one objective produces a Welch-bound packing in the signed residual stream and neuron ownership in rectified MLP layers.">
+
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-HK5ZED8QD2"></script>
+<script>
+	window.dataLayer = window.dataLayer || [];
+	function gtag(){dataLayer.push(arguments);}
+	gtag('js', new Date());
+	gtag('config', 'G-HK5ZED8QD2');
+</script>
+
+<link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.3.1/css/bootstrap.min.css" integrity="sha384-ggOyR0iXCbMQv3Xipma34MD+dH/1fQ784/j6cY/iJTQUOhcWr7x9JvoRxT2MZw1T" crossorigin="anonymous">
+<link rel="stylesheet" href="../css/style.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+
+<style>
+:root {
+	--surface-1: #fcfcfb;
+	--ink-1: #0b0b0b;
+	--ink-2: #52514e;
+	--ink-3: #898781;
+	--grid: #e6e4dc;
+	--axis: #c3c2b7;
+	--s1: #2a78d6;  /* blue  */
+	--s2: #eb6834;  /* orange */
+	--s3: #1baf7a;  /* aqua */
+	--neg: #2a78d6;
+	--pos: #e34948;
+	--mid: #f0efec;
+}
+.post { max-width: 760px; margin: 0 auto; }
+.post-header { margin: 2.6rem 0 2rem; }
+.post-header h1 { font-size: 2.3rem; line-height: 1.2; font-weight: 400; margin-bottom: 0.6rem; }
+.post-header .dek { color: var(--ink-2); font-size: 1.12rem; line-height: 1.55; margin-bottom: 0.9rem; font-family: Georgia, "Times New Roman", serif; }
+.post-header .byline { color: var(--muted); font-size: 0.88rem; }
+.post h2 { margin-top: 3rem; padding-top: 1rem; }
+.post h3 { margin-top: 2rem; }
+.post p, .post li { font-size: 1.02rem; }
+.post li { margin-bottom: 0.4rem; }
+.post ul, .post ol.plain { padding-left: 1.3rem; margin-bottom: 1rem; }
+.post ol.plain li { list-style-type: decimal; }
+.post ul li { list-style-type: disc; }
+.tldr { background: var(--surface); border: 1px solid var(--rule); border-left: 3px solid var(--accent); border-radius: 4px; padding: 1.1rem 1.3rem 0.4rem; margin: 1.5rem 0 2.2rem; }
+.tldr .label, .callout .label { color: var(--accent); font-size: 0.76rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 0.4rem; }
+.tldr li { font-size: 0.98rem; }
+.callout { background: rgba(13,92,99,0.045); border: 1px solid rgba(13,92,99,0.16); border-radius: 4px; padding: 1rem 1.2rem 0.3rem; margin: 1.5rem 0; }
+.toc { font-size: 0.92rem; color: var(--muted); margin: 0 0 2rem; }
+.toc ol { padding-left: 1.2rem; }
+.toc ol li { list-style-type: decimal; margin-bottom: 0.15rem; }
+.toc a { border-bottom: 0; }
+table.cmp { width: 100%; border-collapse: collapse; font-size: 0.92rem; margin: 1.2rem 0 1.6rem; }
+table.cmp th, table.cmp td { border-bottom: 1px solid var(--rule); padding: 0.5rem 0.6rem; vertical-align: top; text-align: left; }
+table.cmp th { font-family: Georgia, serif; font-weight: 400; color: #16181a; border-bottom: 1.5px solid #9aa6ad; }
+table.cmp td:first-child { color: var(--muted); white-space: nowrap; }
+.katex-display { overflow-x: auto; overflow-y: hidden; padding: 0.2rem 0; }
+sup.cite a { border-bottom: 0; font-size: 0.78em; }
+
+/* figures */
+figure.fig { margin: 2.2rem -80px; padding: 1.2rem 1.3rem 0.9rem; background: var(--surface-1); border: 1px solid var(--rule); border-radius: 6px; }
+figure.fig.narrow { margin-left: 0; margin-right: 0; }
+.fig-title { font-family: Georgia, serif; font-size: 1.05rem; color: #16181a; margin-bottom: 0.15rem; }
+.fig-sub { color: var(--ink-2); font-size: 0.86rem; margin-bottom: 0.8rem; }
+figcaption { color: var(--ink-2); font-size: 0.84rem; line-height: 1.55; margin-top: 0.7rem; }
+figcaption b { color: var(--ink-1); }
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.1rem; font-size: 0.85rem; color: var(--ink-2); margin-bottom: 0.8rem; }
+.seg { display: inline-flex; border: 1px solid var(--axis); border-radius: 4px; overflow: hidden; }
+.seg button { border: 0; background: transparent; color: var(--ink-2); font-size: 0.82rem; padding: 0.28rem 0.7rem; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--axis); }
+.seg button.on { background: var(--accent); color: #fff; }
+.btn-mini { border: 1px solid var(--axis); background: transparent; color: var(--ink-2); font-size: 0.82rem; padding: 0.28rem 0.7rem; border-radius: 4px; cursor: pointer; }
+.btn-mini:hover { border-color: var(--accent); color: var(--accent); }
+.controls input[type=range] { accent-color: var(--accent); width: 150px; vertical-align: middle; }
+.controls label { margin: 0; display: inline-flex; align-items: center; gap: 0.4rem; }
+.legend { display: flex; flex-wrap: wrap; gap: 0.3rem 1.1rem; font-size: 0.82rem; color: var(--ink-2); margin-bottom: 0.4rem; }
+.legend .sw { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 0.35rem; vertical-align: -1px; }
+.legend .ln { display: inline-block; width: 18px; height: 0; border-top: 2px dashed var(--ink-3); margin-right: 0.35rem; vertical-align: 3px; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+.axis path, .axis line { stroke: var(--axis); }
+.axis text { fill: var(--ink-3); font-size: 11px; }
+.gridline line { stroke: var(--grid); stroke-width: 0.6; }
+.gridline path { display: none; }
+.tt { position: fixed; pointer-events: none; z-index: 50; background: #fff; border: 1px solid var(--rule); border-radius: 4px; box-shadow: 0 6px 20px rgba(0,0,0,0.08); padding: 0.45rem 0.6rem; font-size: 0.8rem; line-height: 1.4; color: var(--ink-1); opacity: 0; transition: opacity 100ms; max-width: 240px; }
+.tt .k { color: var(--ink-3); }
+.panels { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; }
+.panel h4 { font-family: Georgia, serif; font-size: 0.98rem; margin: 0 0 0.1rem; color: #16181a; }
+.panel .ph { font-size: 0.8rem; color: var(--ink-3); margin-bottom: 0.5rem; }
+.panel .chart svg { max-width: 360px; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.4rem; margin-top: 0.55rem; }
+.stat { border-top: 1px solid var(--rule); padding-top: 0.3rem; }
+.stat .v { font-family: Georgia, serif; font-size: 1.25rem; color: var(--ink-1); line-height: 1.2; }
+.stat .l { font-size: 0.72rem; color: var(--ink-3); line-height: 1.3; }
+.scale-bar { display: flex; align-items: center; gap: 0.4rem; font-size: 0.72rem; color: var(--ink-3); margin-top: 0.4rem; }
+.scale-bar span.g { display: inline-block; width: 90px; height: 8px; border-radius: 2px; }
+details.methods { border: 1px solid var(--rule); border-radius: 4px; background: var(--surface); padding: 0.6rem 1rem; margin: 1.2rem 0; font-size: 0.92rem; }
+details.methods summary { cursor: pointer; color: var(--accent-dark); font-weight: 600; }
+details.methods p, details.methods li { font-size: 0.92rem; }
+.refs { font-size: 0.88rem; }
+.refs ol { padding-left: 1.6rem; }
+.refs ol li { list-style-type: decimal; margin-bottom: 0.5rem; line-height: 1.5; }
+.back { margin-top: 1rem; font-size: 0.9rem; }
+@media (max-width: 1000px) { figure.fig { margin-left: 0; margin-right: 0; } }
+@media (max-width: 640px) {
+	.post-header h1 { font-size: 1.8rem; }
+	.panels { grid-template-columns: 1fr; }
+	figure.fig { padding: 0.9rem 0.8rem 0.7rem; }
+	table.cmp { font-size: 0.82rem; }
+	table.cmp td:first-child { white-space: normal; }
+}
+</style>
+</head>
+
+<body>
+<nav class="site-nav" aria-label="Primary navigation">
+	<a class="nav-brand" href="../index.html">Wenjie Sun</a>
+	<div class="nav-links">
+		<a href="../index.html">Home</a>
+		<a class="active" href="../blog.html">Blog</a>
+	</div>
+</nav>
+
+<main class="container mb-5">
+<article class="post">
+
+<header class="post-header">
+	<p class="section-label">Mechanistic Interpretability</p>
+	<h1>We Conflated Two Kinds of Superposition</h1>
+	<p class="dek">Neurons can be clean while the residual stream stays crowded. One neural-collapse objective explains both, and it explains why loss scales with width.</p>
+	<div class="byline">Wenjie Sun · November 30, 2026 · ~25 min read</div>
+</header>
+
+<div class="tldr">
+	<div class="label">TL;DR</div>
+	<ul>
+		<li>For six years, <em>superposition</em> has been doing two unrelated jobs: explaining why individual neurons look polysemantic, and explaining why loss falls with model width. This year's evidence that neurons are clean removes the first job. The second is untouched.</li>
+		<li>The second job rests on a theorem, not on neurons. Pack \(n\) feature directions into \(m\) dimensions and their mean squared overlap cannot fall below \(\approx 1/m\) (the Welch bound). The unembeddings of 18 open LLMs (512 to 5,120 dimensions) sit within 1.1–1.9× of this floor and follow it with slope ≈ −1.</li>
+		<li>Neural collapse connects the two. A single objective (collapse within a class, separate between classes) yields a simplex/Welch packing in the <em>signed</em>, rotation-invariant residual stream, and an <em>orthogonal frame</em> in a <em>rectified</em> neuron layer. Nonnegative vectors are orthogonal exactly when they share no active coordinates, so in a rectified layer maximal separation <em>is</em> neuron ownership.</li>
+		<li>The geometry shows up where it should. In the residual stream, overlap is spent on semantic relatives (WordNet siblings overlap 13–33× more than random pairs), and hierarchy appears as near-zero interference on parent readouts. In a toy model, class-aligned units appear only when the hidden layer is rectified <em>and</em> the targets have class structure.</li>
+	</ul>
+</div>
+
+<nav class="toc" aria-label="Contents">
+	<ol>
+		<li><a href="#intro">Clean neurons, crowded spaces</a></li>
+		<li><a href="#two-jobs">Superposition has been doing two jobs</a></li>
+		<li><a href="#units-vs-populations">Units versus populations</a></li>
+		<li><a href="#evidence">What the new evidence actually measures</a></li>
+		<li><a href="#welch">The residual stream has a floor: from the Welch bound to 1/m</a></li>
+		<li><a href="#collapse">One objective, two geometries: neural collapse</a></li>
+		<li><a href="#picture">The full picture</a></li>
+		<li><a href="#scope">Scope</a></li>
+	</ol>
+</nav>
+
+<!-- ============ FIGURE 1: interactive hero ============ -->
+<figure class="fig" id="fig1">
+	<div class="fig-title">Figure 1 · Same objective, two geometries</div>
+	<div class="fig-sub">\(K\) classes compete for 8 units. Both panels run the same optimizer, which pushes class directions apart (it minimizes a soft maximum of pairwise cosines). The only difference is whether entries may be negative.</div>
+	<div class="controls">
+		<label>Classes <input type="range" id="f1-k" min="3" max="14" step="1" value="6"> <b id="f1-kv">6</b></label>
+		<label><input type="checkbox" id="f1-h"> Classes come in sibling pairs (siblings may overlap)</label>
+		<button class="btn-mini" id="f1-run">Re-run</button>
+	</div>
+	<div class="panels">
+		<div class="panel">
+			<h4>Signed space (residual stream)</h4>
+			<div class="ph">rows = classes, columns = units</div>
+			<div class="chart" id="f1-a"></div>
+			<div class="scale-bar">−<span class="g" style="background:linear-gradient(90deg,#2a78d6,#f0efec,#e34948)"></span>+</div>
+			<div class="stats" id="f1-sa"></div>
+		</div>
+		<div class="panel">
+			<h4>Rectified space (ReLU neurons)</h4>
+			<div class="ph">rows = classes, columns = units</div>
+			<div class="chart" id="f1-b"></div>
+			<div class="scale-bar">0<span class="g" style="background:linear-gradient(90deg,#f0efec,#6da7ec,#0d366b)"></span>+</div>
+			<div class="stats" id="f1-sb"></div>
+		</div>
+	</div>
+	<figcaption><b>Left:</b> with signs allowed, the optimum (for \(K \le 9\)) is a regular simplex with all cosines \(= -1/(K-1)\), in an arbitrary rotation, so every class is smeared across every unit and no unit means anything on its own. <b>Right:</b> with entries forced to be nonnegative, the best possible cosine is 0, and nonnegative vectors reach 0 only by using disjoint units. Each class ends up owning its own neurons. Push \(K\) past 8 and the units must be shared; turn on sibling pairs (siblings are allowed to overlap) and each sibling pair claims its own units, which makes each of those units code the parent category.</figcaption>
+</figure>
+
+<!-- ============ 1 ============ -->
+<h2 id="intro">1. Clean neurons, crowded spaces</h2>
+
+<p>In October, Nick Cammarata at Goodfire published <a href="https://already-clean.goodfire.com/">Neural Networks Are Already Clean</a>.<sup class="cite"><a href="#r1">[1]</a></sup> His preliminary audit of Qwen3-32B estimates that about 90% of neurons have a single primary function. In his account, the polysemanticity reported in earlier work comes from ordinary problems with tools, explanations and architectures, and from a phenomenon he calls <em>recursive generalization</em>, not from superposition. A month later, the Anthropic Fellows program published <a href="https://alignment.anthropic.com/2026/neuron-basis-theory/">Returning to the Neuron Basis for Interpretability</a>.<sup class="cite"><a href="#r2">[2]</a></sup> It asks what a neuron <em>writes</em>, not when it fires. A neuron that writes two unrelated concepts in a single activation turns out to account for roughly 1% of sampled directions or fewer.</p>
+
+<p>It is tempting to read these results as <em>superposition is dead</em>. Meanwhile, a parallel line of work treats superposition as the engine of neural scaling. Liu, Liu and Gore's NeurIPS 2025 best-paper runner-up shows that in the strong-superposition regime, loss falls as \(1/m\) with model width \(m\), almost independently of the data distribution.<sup class="cite"><a href="#r6">[6]</a></sup></p>
+
+<p>This post argues that both are right because they are about different objects. The neuron audits ask whether a <em>single coordinate</em> does one thing. The scaling argument asks how much a <em>population</em> of vectors packed into a low-dimensional space must interfere. The first lives in a space with a privileged basis; the second lives in a space without one. Once the two are separated, a single principle covers both: <strong>networks pull related things together and push unrelated things apart</strong>. This is the principle behind neural collapse. What it produces depends on two properties of the space: how many classes there are per dimension, and whether coordinates can go negative. In the signed residual stream, with far more features than dimensions, it produces a packing pinned to the Welch bound, and that bound is the \(1/m\). In rectified neuron layers, it produces neurons that each belong to one pattern.</p>
+
+<!-- ============ 2 ============ -->
+<h2 id="two-jobs">2. Superposition has been doing two jobs</h2>
+
+<p><strong>Job one: explaining polysemantic neurons.</strong> <a href="https://distill.pub/2020/circuits/zoom-in/">Zoom In</a> (2020) reported InceptionV1 neurons that respond to both cat faces and car fronts, and suggested superposition as the cause: to fit more features than it has neurons, a network spreads features across neurons.<sup class="cite"><a href="#r4">[4]</a></sup> <a href="https://arxiv.org/abs/2209.10652">Toy Models of Superposition</a> (2022) formalized the idea. When features are sparse enough, a model stores more features than it has dimensions, in non-orthogonal directions, and pays for it with interference.<sup class="cite"><a href="#r5">[5]</a></sup> This produced a chain of reasoning: superposition makes neurons polysemantic, so neurons cannot be read directly and must first be disentangled, for example with sparse autoencoders. That chain motivated <a href="https://transformer-circuits.pub/2023/monosemantic-features/index.html">Towards Monosemanticity</a> and <a href="https://transformer-circuits.pub/2024/scaling-monosemanticity/index.html">Scaling Monosemanticity</a>.<sup class="cite"><a href="#r15">[15,</a><a href="#r16">16]</a></sup></p>
+
+<p><strong>Job two: explaining scaling laws.</strong> Liu, Liu and Gore start from the same toy model and use weight decay to dial superposition up or down.<sup class="cite"><a href="#r6">[6]</a></sup> With weak superposition, whether loss follows a power law depends on the feature-frequency distribution. With strong superposition, loss falls as \(1/m\) for nearly any distribution, because what limits the loss is geometric overlap between vectors. Treating an LLM's vocabulary as the features and its hidden size as \(m\), they measure an exponent of about 0.91. Chen et al. carry the argument over to training dynamics and find that strong superposition makes training loss fall roughly as \(1/t\), again independent of the data distribution.<sup class="cite"><a href="#r7">[7]</a></sup></p>
+
+<p><strong>Job two does not need job one.</strong> Liu et al. measure overlaps between unembedding vectors. That quantity is unchanged by any rotation of the space, so it says nothing about whether any single neuron is monosemantic. Yet the two are routinely treated as one claim: if superposition drives scaling, neurons must be polysemantic; if neurons are clean, superposition must be wrong. Neither inference holds. To be fair to the original work, <em>Toy Models</em> already separated polysemanticity (an observation in a privileged basis) from superposition (a hypothesis about representations), and noted that superposition can happen without a privileged basis. The two got merged later, in how the terms were used.</p>
+
+<!-- ============ 3 ============ -->
+<h2 id="units-vs-populations">3. Units versus populations</h2>
+
+<p>We propose two names in place of the catch-all term: <strong>unit-level polysemanticity</strong> and <strong>population-level superposition</strong>. The first is a question about axes; the second is a question about capacity.</p>
+
+<table class="cmp">
+	<thead><tr><th></th><th>Unit-level polysemanticity</th><th>Population-level superposition</th></tr></thead>
+	<tbody>
+		<tr><td>Question</td><td>Does one neuron carry several unrelated functions?</td><td>How much must \(n\) feature vectors in \(m\) dimensions overlap?</td></tr>
+		<tr><td>Where</td><td>MLP neurons (privileged basis)</td><td>Residual stream, embeddings, unembeddings (no privileged basis)</td></tr>
+		<tr><td>Invariant under rotation?</td><td>No. Change basis and a clean neuron becomes a mixed one.</td><td>Yes. It depends only on inner products.</td></tr>
+		<tr><td>Signature evidence</td><td>Cat/car neurons; Goodfire and Anthropic neuron audits</td><td>Token-vector overlaps; \(1/m\) scaling</td></tr>
+		<tr><td>Link to loss</td><td>Indirect</td><td>Direct: overlap <em>is</em> the interference term</td></tr>
+		<tr><td>Effect of 2026 evidence</td><td>"Polysemantic by default" is largely refuted</td><td>Unaffected</td></tr>
+	</tbody>
+</table>
+
+<p><strong>The dividing line is the privileged basis.</strong> In the residual stream only inner products matter; rotate everything and the model computes the same function. Asking whether a residual-stream coordinate is monosemantic is therefore meaningless. MLP neurons are different. Elementwise nonlinearities (ReLU, the SiLU gate of SwiGLU) make each coordinate special, and monosemanticity becomes a real question. <em>Strong superposition in the residual stream</em> and <em>mostly monosemantic neurons</em> are logically compatible.</p>
+
+<p><strong>How both hold at once: combinatorial coding.</strong> The Anthropic Fellows post describes the mechanism. Each fact depends on a combination of neurons, and each neuron is reused by every subject that shares its attribute. A model can then know far more facts than it has neurons and still be readable in the neuron basis. Entities, facts and tokens vastly outnumber dimensions, so their vectors must overlap; that is population superposition. Attributes and concepts are carried by monosemantic neurons, and an entity is a sparse combination of them. Jaromir Jagr's representation contains hockey, Czech and winter directions, and it overlaps with Wayne Gretzky's along the hockey direction. That overlap is not noise. It is correct sharing.</p>
+
+<p>Which raises the question the rest of this post answers: <em>if overlap is unavoidable, how does the network decide where to put it?</em></p>
+
+<!-- ============ 4 ============ -->
+<h2 id="evidence">4. What the new evidence actually measures</h2>
+
+<p>All three key pieces of evidence from this year measure units. None of them touches populations. This is not a flaw in them; it is how they should be read.</p>
+
+<p><strong>Goodfire: recursive generalization.</strong> Cammarata's central example is a neuron that first detects "iy", then extends to "diy", then to "do it yourself", a phrase that does not contain "iy" at all. He calls this recursive generalization. A neuron branches into related directions one local step at a time, and the result looks messy only if you ignore the path. He also notes that generalization makes the opposite prediction from superposition: it groups similar things, whereas superposition groups unrelated things. On ConvNeXt, he finds that lower-capacity networks do not fold unrelated concepts into shared neurons. Instead, their neurons cover coarser concepts.<sup class="cite"><a href="#r1">[1]</a></sup></p>
+
+<p><strong>Anthropic Fellows: what neurons write.</strong> Shone and Dunlap treat a SwiGLU neuron as a context-gated steering vector: a scalar activation multiplies a fixed output vector that is written into the residual stream.<sup class="cite"><a href="#r2">[2]</a></sup> This gives three types of polysemanticity:</p>
+<ul>
+	<li><strong>Type 1</strong> fires in unrelated contexts but always writes the same concept.</li>
+	<li><strong>Type 2</strong> writes two unrelated concepts with opposite signs, never at the same time.</li>
+	<li><strong>Type 3</strong> writes two unrelated concepts with the same sign. Only this type is what superposition actually predicts.</li>
+</ul>
+<p>Across random samples from Llama-3.1-8B, Qwen3-8B, Qwen3-14B and OLMo-3-32B, after correcting for detection rate, Type 3 is at most about 0.4–1.1% of effective directions. A dedicated search found only 35 examples, such as a Llama neuron that writes both Elon Musk and protein translation.</p>
+
+<p><strong>The rebuttal.</strong> In <a href="https://www.lesswrong.com/posts/Dkh7pXKjoNWkkxQDz/neural-networks-are-not-already-clean">Neural networks are not already clean</a>, Leo Gao argues that explanations built from top activations need not cover weak activations, and weak activations may matter for performance.<sup class="cite"><a href="#r3">[3]</a></sup> The Anthropic post's reply is that the output vector is fixed, so a weak activation writes the same concept at a smaller magnitude.</p>
+
+<p>Read together, these results refute <em>polysemantic by default</em> for neurons. The rarity of Type 3 matters most. The prevalence of Type 1 adds that compression happens at a neuron's <em>output</em>; its input side can still respond to many things. All of these measurements are taken in the neuron basis. They say nothing against the residual stream packing hundreds of thousands of token and entity vectors on top of each other. The next section shows that this packing is not optional.</p>
+
+<!-- ============ 5 ============ -->
+<h2 id="welch">5. The residual stream has a floor: from the Welch bound to 1/m</h2>
+
+<p>The claim: put \(n\) unit vectors in \(m\) dimensions with \(n &gt; m\), and their mean squared overlap cannot fall below about \(1/m\). At that floor, every feature leaks exactly the same amount of interference onto the others, no matter how common or rare it is. The steps below are standard frame theory.<sup class="cite"><a href="#r12">[12,</a><a href="#r13">13]</a></sup></p>
+
+<h3>Step 1: interference as geometry</h3>
+<p>Let feature \(i\) be represented by a unit vector \(u_i \in \mathbb{R}^m\). Define the <em>leakage</em> of feature \(j\) and the total interference energy (the <em>frame potential</em>):</p>
+$$\ell_j = \sum_{i \neq j} \langle u_i, u_j \rangle^2, \qquad \Phi = \sum_j \ell_j = \sum_{i \neq j} \langle u_i, u_j\rangle^2 .$$
+<p>When feature \(j\) is active, it shows up with amplitude \(\langle u_i, u_j\rangle\) on the readout of every other feature \(i\). The leakage \(\ell_j\) is the total of that crosstalk.</p>
+
+<h3>Step 2: the Welch bound</h3>
+<p>Stack the vectors into \(U \in \mathbb{R}^{m\times n}\) and form the frame operator \(S = UU^\top\). Its trace is \(n\), and its squared Frobenius norm is the sum of all squared inner products, \(\|S\|_F^2 = n + \Phi\). Since \(S\) has at most \(m\) nonzero eigenvalues summing to \(n\), Cauchy–Schwarz gives</p>
+$$n + \Phi = \sum_{k=1}^m \lambda_k^2 \;\ge\; \frac{1}{m}\Big(\sum_{k=1}^m \lambda_k\Big)^2 = \frac{n^2}{m}
+\quad\Longrightarrow\quad
+\overline{\langle u_i, u_j\rangle^2} \;\ge\; \frac{n-m}{m(n-1)} \;\xrightarrow{\,n\gg m\,}\; \frac{1}{m}.$$
+<p>Equality holds exactly when \(S = (n/m) I\), i.e. when the vectors form a <em>unit-norm tight frame</em>. Benedetto and Fickus showed these are exactly the minimizers of the frame potential.<sup class="cite"><a href="#r13">[13]</a></sup> In words: the space has \(m\) units of capacity and \(n\) features each want one. The fairest split spreads capacity evenly, and the excess \(n - m\) overflows as overlap.</p>
+
+<h3>Step 3: at the floor, every feature leaks the same</h3>
+<p>For a tight frame, \(\ell_j = u_j^\top S u_j - 1 = n/m - 1\) for <em>every</em> \(j\). Nothing about feature frequency survives. Common or rare, important or not, each feature leaks the same interference. This is where the robustness to the data distribution comes from.</p>
+
+<h3>Step 4: random is already nearly optimal</h3>
+<p>For independent uniformly random unit vectors, \(\mathbb{E}\langle u_i,u_j\rangle^2 = 1/m\) and \(\mathbb{E} S = (n/m) I\). When \(n \gg m\), random directions already sit on the Welch floor. Optimization therefore <strong>cannot reduce the average interference below chance. Its only freedom is to redistribute it</strong>: to decide which pairs overlap more and which less. Section 6 is about that redistribution.</p>
+
+<h3>Step 5: from interference to loss</h3>
+<p>In a <em>Toy Models</em>-style readout \(y = \mathrm{ReLU}(W^\top W x + b)\) with sparse, independent features, the interference term of the loss is a frequency-weighted sum of leakages, \(L_{\text{interf}} \approx \kappa \sum_j p_j \ell_j\), where \(\kappa\) absorbs activation magnitudes and the readout nonlinearity. In the strong-superposition regime, every feature is represented and the frame is close to tight, so</p>
+$$L_{\text{interf}} \;\approx\; \kappa \sum_j p_j\Big(\frac{n}{m}-1\Big) \;=\; \kappa\, E\Big(\frac{n}{m}-1\Big)\;\propto\;\frac{1}{m}, \qquad E=\sum_j p_j .$$
+<p>The data distribution enters only through the total activation density \(E\). Its <em>shape</em> (power law, exponential, anything) drops out. This is the distribution-robust \(1/m\) of Liu et al.<sup class="cite"><a href="#r6">[6]</a></sup></p>
+
+<h3>The floor in real models</h3>
+<p>The argument stands or falls on whether trained LLMs actually sit on the Welch floor. We measured the unembedding geometry of 18 open models from three families: Pythia 70M–12B, Qwen3 0.6B–32B and Qwen3.5/3.6 2B–27B, with widths from 512 to 5,120.<sup class="cite"><a href="#r17">[17,</a><a href="#r18">18]</a></sup> The features are the 32,768 most frequent tokens, with the final-norm gain folded into the unembedding.</p>
+
+<figure class="fig" id="fig3">
+	<div class="fig-title">Figure 2 · Real unembeddings sit on the Welch floor</div>
+	<div class="fig-sub">Mean squared cosine \(\bar c^2\) among the top 32,768 tokens, against hidden width \(m\) (log–log). Hover for values.</div>
+	<div class="controls">
+		<div class="seg" id="f3-seg">
+			<button data-v="center">Centered</button>
+			<button data-v="pc16" class="on">Top-16 PCs removed</button>
+			<button data-v="xw">Cross-whitened</button>
+		</div>
+	</div>
+	<div class="legend">
+		<span><span class="sw" style="background:var(--s1)"></span>Pythia</span>
+		<span><span class="sw" style="background:var(--s2)"></span>Qwen3</span>
+		<span><span class="sw" style="background:var(--s3)"></span>Qwen3.5 / 3.6</span>
+		<span><span class="ln"></span>Welch bound ≈ 1/m</span>
+	</div>
+	<div class="chart" id="f3"></div>
+	<figcaption id="f3-cap"></figcaption>
+</figure>
+
+<p>Two things stand out. First, the floor is hit almost exactly: once a handful of outlier directions are removed (16 of up to 5,120, the familiar "rogue dimensions"), every model sits within 1.2–1.8× of the bound. Second, the floor is followed across scale: the fitted slope of \(\log \bar c^2\) against \(\log m\) is −1.07 for Pythia, −1.01 for Qwen3 and −0.86 for Qwen3.5/3.6, and −0.93 to −0.97 under cross-whitening. Trained language models pack their vocabulary as tightly as geometry allows, and the packing tightens as \(1/m\). That is the population-level superposition the scaling argument needs, and it holds regardless of what any individual neuron does.</p>
+
+<details class="methods">
+	<summary>Measurement details</summary>
+	<p>For each model, we take the rows of the output embedding (the input embedding for tied models) for the 32,768 tokens that are most frequent in a 200M-token FineWeb sample, multiply by the final normalization gain, and compute all pairwise cosines. <em>Centered</em> subtracts the mean vector. <em>Top-16 PCs removed</em> also projects out the 16 leading principal components and compares against the Welch bound at \(m-16\). <em>Cross-whitened</em> whitens each model with a covariance estimated on a disjoint half of the vocabulary, so that the whitening cannot fit the pairs it is evaluated on. The uncentered geometry is dominated by a shared offset and a few high-variance directions, which is why raw cosines sit 4–650× above the bound.</p>
+</details>
+
+<p>The derivation is rotation-invariant from start to finish. It says nothing about neurons, and it treats every overlap as harmful. In language, some overlap is <em>useful</em>: Jagr and Gretzky <em>should</em> overlap along hockey. Both gaps are closed by the same idea.</p>
+
+<!-- ============ 6 ============ -->
+<h2 id="collapse">6. One objective, two geometries: neural collapse</h2>
+
+<p>"Shrink within-class differences, enlarge between-class differences" has a precise name in classification: <strong>neural collapse</strong>. Papyan, Han and Donoho found that late in training, deep classifiers converge to a rigid geometry:<sup class="cite"><a href="#r8">[8]</a></sup></p>
+<ul>
+	<li><strong>NC1:</strong> within-class variation collapses onto the class means.</li>
+	<li><strong>NC2:</strong> the class means form a simplex equiangular tight frame, i.e. equal norms and all pairwise cosines \(-1/(K-1)\).</li>
+	<li><strong>NC3:</strong> the classifier's weight vectors align with the class means.</li>
+</ul>
+<p>Wu and Papyan show that the same properties emerge in causal language models with scale and regularization, and that they track generalization.<sup class="cite"><a href="#r9">[9]</a></sup> NC3 matters for us. It means the unembedding rows, which are the classifier, mirror the geometry of the representations, which is why measuring unembeddings in Section 5 is measuring the representation space.</p>
+
+<p>The textbook picture, however, comes from a special case: few classes, and signed features. Change either and the optimal geometry changes.</p>
+
+<ul>
+	<li><strong>Classes vs. dimensions.</strong> With \(K \le m+1\) classes, a simplex fits. With \(K \gg m\) (a vocabulary, a set of entities), it cannot, and maximal separation becomes a packing problem. Jiang et al. call this <em>generalized neural collapse</em>.<sup class="cite"><a href="#r10">[10]</a></sup> For mean squared overlap, its limit is exactly the Welch bound of Section 5.</li>
+	<li><strong>Signed vs. rectified.</strong> If features must be nonnegative, as after a ReLU, a negative cosine is impossible, and the best achievable separation is \(\cos = 0\). The collapsed geometry becomes an <em>orthogonal frame</em>. Tirer and Bruna derive this for an unconstrained-features model with a ReLU layer,<sup class="cite"><a href="#r11">[11]</a></sup> and Dang et al. show that within-class collapse survives while class means converge to orthogonal vectors under nonnegative features.<sup class="cite"><a href="#r19">[19]</a></sup></li>
+</ul>
+
+<figure class="fig narrow" id="fig2">
+	<div class="fig-title">Figure 3 · Neural collapse with and without signs</div>
+	<div class="chart">
+	<svg viewBox="0 0 660 280" role="img" aria-label="Left: three class means forming a simplex at 120 degrees. Right: three class means along the axes of the positive orthant, each owning one neuron.">
+		<defs>
+			<marker id="ah1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2a78d6"/></marker>
+			<marker id="ah2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#eb6834"/></marker>
+			<marker id="ah3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1baf7a"/></marker>
+			<marker id="ahg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c3c2b7"/></marker>
+		</defs>
+		<!-- left: simplex -->
+		<text x="165" y="22" text-anchor="middle" font-size="13" fill="#16181a" font-family="Georgia, serif">Signed features: simplex</text>
+		<circle cx="165" cy="140" r="88" fill="none" stroke="#e6e4dc" stroke-width="1.2"/>
+		<g fill="#c3c2b7"><circle cx="165" cy="58" r="3"/><circle cx="158" cy="66" r="2.5"/><circle cx="172" cy="64" r="2.5"/>
+		<circle cx="94" cy="183" r="3"/><circle cx="101" cy="176" r="2.5"/><circle cx="90" cy="174" r="2.5"/>
+		<circle cx="236" cy="183" r="3"/><circle cx="229" cy="176" r="2.5"/><circle cx="240" cy="174" r="2.5"/></g>
+		<line x1="165" y1="140" x2="165" y2="58" stroke="#2a78d6" stroke-width="2.5" marker-end="url(#ah1)"/>
+		<line x1="165" y1="140" x2="94" y2="181" stroke="#eb6834" stroke-width="2.5" marker-end="url(#ah2)"/>
+		<line x1="165" y1="140" x2="236" y2="181" stroke="#1baf7a" stroke-width="2.5" marker-end="url(#ah3)"/>
+		<path d="M165,118 A22,22 0 0,1 184,151" fill="none" stroke="#898781" stroke-width="1"/>
+		<text x="196" y="128" font-size="11" fill="#52514e">120°</text>
+		<text x="165" y="252" text-anchor="middle" font-size="12" fill="#52514e">cos = −1/(K−1) = −0.5 · any rotation is equally good</text>
+		<text x="165" y="269" text-anchor="middle" font-size="12" fill="#52514e">→ classes spread over all coordinates</text>
+		<!-- divider -->
+		<line x1="330" y1="40" x2="330" y2="250" stroke="#e6e4dc"/>
+		<!-- right: orthant -->
+		<text x="495" y="22" text-anchor="middle" font-size="13" fill="#16181a" font-family="Georgia, serif">Rectified features: orthogonal frame</text>
+		<path d="M420,190 L420,62 L540,62 L540,190 Z" fill="rgba(13,92,99,0.04)"/>
+		<line x1="420" y1="190" x2="560" y2="190" stroke="#c3c2b7" stroke-width="1" marker-end="url(#ahg)"/>
+		<line x1="420" y1="190" x2="420" y2="50" stroke="#c3c2b7" stroke-width="1" marker-end="url(#ahg)"/>
+		<line x1="420" y1="190" x2="364" y2="236" stroke="#c3c2b7" stroke-width="1" marker-end="url(#ahg)"/>
+		<text x="566" y="194" font-size="11" fill="#898781">n₁</text>
+		<text x="412" y="46" font-size="11" fill="#898781">n₂</text>
+		<text x="346" y="234" font-size="11" fill="#898781">n₃</text>
+		<line x1="420" y1="190" x2="520" y2="190" stroke="#2a78d6" stroke-width="2.5" marker-end="url(#ah1)"/>
+		<line x1="420" y1="190" x2="420" y2="88" stroke="#eb6834" stroke-width="2.5" marker-end="url(#ah2)"/>
+		<line x1="420" y1="190" x2="378" y2="224" stroke="#1baf7a" stroke-width="2.5" marker-end="url(#ah3)"/>
+		<path d="M432,190 L432,178 L420,178" fill="none" stroke="#898781" stroke-width="1"/>
+		<!-- neuron ownership grid -->
+		<g transform="translate(565,80)">
+			<text x="22" y="-8" text-anchor="middle" font-size="10" fill="#898781">n₁ n₂ n₃</text>
+			<rect x="0" y="0" width="13" height="13" fill="#2a78d6"/><rect x="15" y="0" width="13" height="13" fill="#f0efec"/><rect x="30" y="0" width="13" height="13" fill="#f0efec"/>
+			<rect x="0" y="15" width="13" height="13" fill="#f0efec"/><rect x="15" y="15" width="13" height="13" fill="#eb6834"/><rect x="30" y="15" width="13" height="13" fill="#f0efec"/>
+			<rect x="0" y="30" width="13" height="13" fill="#f0efec"/><rect x="15" y="30" width="13" height="13" fill="#f0efec"/><rect x="30" y="30" width="13" height="13" fill="#1baf7a"/>
+		</g>
+		<text x="495" y="252" text-anchor="middle" font-size="12" fill="#52514e">cos = 0 is the best a nonnegative pair can do</text>
+		<text x="495" y="269" text-anchor="middle" font-size="12" fill="#52514e">→ disjoint supports: each class owns its neurons</text>
+	</svg>
+	</div>
+	<figcaption>The same collapse objective, two constraint sets. Gray dots are individual samples collapsing onto their class mean (NC1). Without a sign constraint, the means spread into a simplex whose orientation is arbitrary. With a sign constraint, the means can only become orthogonal, and in the positive orthant that pins each class to its own coordinates.</figcaption>
+</figure>
+
+<p>The step from "orthogonal" to "monosemantic" is one line of algebra.</p>
+
+<div class="callout">
+	<div class="label">Observation</div>
+	<p>If \(a, b \in \mathbb{R}^d_{\ge 0}\), then \(\langle a, b\rangle = \sum_k a_k b_k\) is a sum of nonnegative terms. It vanishes iff every term vanishes, i.e. iff \(\operatorname{supp}(a) \cap \operatorname{supp}(b) = \varnothing\). <strong>In a rectified layer, orthogonal class means are class means on disjoint sets of neurons.</strong> Combined with NC1, where every member of a class activates like the class mean, each neuron fires for one class and one class only.</p>
+</div>
+
+<p>This is the missing link between neural collapse and the clean-neuron findings. Neural collapse says a trained network separates classes as far as its geometry allows. In a signed, rotation-invariant space, maximal separation can point in any direction, so it is invisible in any particular basis. In a rectified space, maximal separation <em>is</em> axis alignment. Monosemanticity is what neural collapse looks like through a ReLU. Figure 1 at the top of this post runs exactly this experiment.</p>
+
+<h3>6.1 The signed side: where the residual stream spends its overlap</h3>
+
+<p>In the residual stream, \(K \gg m\), so generalized collapse ends at the Welch floor. But Step 4 showed that the floor fixes only the <em>average</em>. The network chooses the distribution. If the cost of an overlap depends on how often two features are co-relevant and how different their downstream uses are,</p>
+$$\mathcal{C} \;=\; \sum_{i\neq j} w_{ij}\,\langle u_i,u_j\rangle^2, \qquad w_{ij} \;\propto\; \Pr(i,j \text{ co-relevant})\cdot d_{ij},$$
+<p>then the optimal packing has two forces. Features with similar downstream uses (small \(d_{ij}\)) are allowed, even encouraged, to share directions; this is <em>collapse</em>. Unrelated features are pushed to the floor; this is <em>separation</em>. The total budget is fixed at \(\approx n^2/m\), and it is spent on relatives.</p>
+
+<p>This is directly measurable. We took 6,674 nouns that are single tokens in both Pythia and Qwen3, which gives 22 million pairs, and binned each pair by WordNet path length.</p>
+
+<figure class="fig" id="fig4">
+	<div class="fig-title">Figure 4 · The overlap budget is spent on relatives</div>
+	<div class="fig-sub">\(m\cdot\bar c^2\) for noun pairs at each WordNet distance (1 = what random packing would give). Each line is one model; darker = wider. Hover a line.</div>
+	<div class="legend">
+		<span><span class="sw" style="background:var(--s1)"></span>Pythia 70M–12B</span>
+		<span><span class="sw" style="background:var(--s2)"></span>Qwen3 0.6B–32B</span>
+		<span><span class="ln"></span>random packing</span>
+	</div>
+	<div class="chart" id="f4"></div>
+	<figcaption><b>Close relatives overlap 13–33× more than chance; strangers sit near the floor.</b> Pairs at path length 7 or more (21.5M of the 22.3M pairs) sit at 1.4–1.8× the random level, while pairs at path length 2 (WordNet siblings, 15k pairs) sit at 13–33×. Wider models are <em>more</em> selective: the sibling excess grows from 13× (Pythia-70M) to 33× (Pythia-12B), because the overlap shared by relatives shrinks more slowly than \(1/m\) (roughly \(m^{-0.6}\)) while everything else follows the floor. All values after removing the top 16 PCs.</figcaption>
+</figure>
+
+<p>The shape is exactly what the cost function predicts: a flat floor for the overwhelming majority of unrelated pairs, and a steep rise for relatives. The overall decomposition is consistent with this. The part of each pairwise overlap that semantic features predict, and the part they do not, <em>both</em> scale as \(m^{-1}\) (slopes −0.99 to −1.06). Semantics decides where overlap goes; the Welch floor decides how much there is.</p>
+
+<p><strong>Hierarchy is partial collapse.</strong> Language classes are not flat. Park et al. show that in Gemma and LLaMA-3, categorical concepts are represented as simplices, complex concepts as polytopes built from simplices, and that the structure mirrors the WordNet hierarchy.<sup class="cite"><a href="#r14">[14]</a></sup> Their hierarchical result needs to be stated precisely. It is not that related concepts are orthogonal. It is that the <em>parent vector is orthogonal to the child-minus-parent difference</em>, under their causal inner product (the inner product after whitening by the unembedding covariance):</p>
+$$\big\langle \bar\ell_{\text{animal}},\; \bar\ell_{\text{mammal}} - \bar\ell_{\text{animal}} \big\rangle = 0
+\quad\Longleftrightarrow\quad
+\langle \bar\ell_{\text{animal}}, \bar\ell_{\text{mammal}}\rangle = \langle \bar\ell_{\text{animal}}, \bar\ell_{\text{animal}}\rangle .$$
+<p>Read as a readout, this is a <strong>zero-interference condition</strong>. A linear probe along \(\bar\ell_{\text{animal}}\) returns the same value for "mammal" as for "animal" itself, so whatever distinguishes mammals from birds leaks nothing into the decision "is this an animal?". It does both halves of the neural-collapse job at once. Siblings share the parent direction, which is collapse. Their differences live in the orthogonal complement, where they stay distinguishable without polluting the level above, which is separation. Within-class differences are not erased, since Jagr and Gretzky must stay distinct; they are made orthogonal to the class readout.</p>
+
+<figure class="fig narrow" id="fig5">
+	<div class="fig-title">Figure 5 · Hierarchy as zero interference on the parent readout</div>
+	<div class="chart">
+	<svg viewBox="0 0 640 300" role="img" aria-label="Parent vector animal with children mammal and bird; child minus parent differences are orthogonal to the parent direction; an unrelated class projects to near zero on the parent readout.">
+		<defs>
+			<marker id="hp" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0d5c63"/></marker>
+			<marker id="hc" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2a78d6"/></marker>
+			<marker id="hr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#898781"/></marker>
+		</defs>
+		<!-- readout axis -->
+		<line x1="110" y1="260" x2="486" y2="123" stroke="#c3c2b7" stroke-dasharray="4 4"/>
+		<text x="472" y="112" font-size="11" fill="#898781">parent readout</text>
+		<!-- children -->
+		<line x1="110" y1="260" x2="327" y2="96" stroke="#2a78d6" stroke-width="2.2" marker-end="url(#hc)"/>
+		<line x1="110" y1="260" x2="381" y2="246" stroke="#2a78d6" stroke-width="2.2" marker-end="url(#hc)"/>
+		<!-- differences -->
+		<line x1="354" y1="171" x2="329" y2="100" stroke="#eb6834" stroke-width="1.6" stroke-dasharray="5 3"/>
+		<line x1="354" y1="171" x2="379" y2="242" stroke="#eb6834" stroke-width="1.6" stroke-dasharray="5 3"/>
+		<!-- parent -->
+		<line x1="110" y1="260" x2="352" y2="172" stroke="#0d5c63" stroke-width="3" marker-end="url(#hp)"/>
+		<path d="M344.6,174.4 L341.2,165 L350.6,161.6" fill="none" stroke="#52514e" stroke-width="1"/>
+		<!-- unrelated -->
+		<line x1="110" y1="260" x2="72" y2="118" stroke="#898781" stroke-width="2" marker-end="url(#hr)"/>
+		<line x1="72" y1="118" x2="122" y2="255" stroke="#c3c2b7" stroke-width="1" stroke-dasharray="2 3"/>
+		<circle cx="110" cy="260" r="3.5" fill="#16181a"/>
+		<text x="236" y="236" font-size="13" fill="#0d5c63" font-family="Georgia, serif">ℓ̄ animal</text>
+		<text x="300" y="86" font-size="13" fill="#2a78d6" font-family="Georgia, serif">ℓ̄ mammal</text>
+		<text x="388" y="262" font-size="13" fill="#2a78d6" font-family="Georgia, serif">ℓ̄ bird</text>
+		<text x="358" y="133" font-size="11" fill="#eb6834">mammal − animal</text>
+		<text x="372" y="206" font-size="11" fill="#eb6834">bird − animal</text>
+		<text x="22" y="106" font-size="12" fill="#52514e" font-family="Georgia, serif">ℓ̄ vehicle</text>
+		<!-- right legend text -->
+		<g font-size="12" fill="#52514e">
+			<text x="500" y="168">siblings share</text>
+			<text x="500" y="184">the parent axis</text>
+			<text x="500" y="200">(collapse);</text>
+			<text x="500" y="222">their differences</text>
+			<text x="500" y="238">are ⟂ to it</text>
+			<text x="500" y="254">(separation)</text>
+		</g>
+	</svg>
+	</div>
+	<figcaption>Park et al.'s orthogonality, read as a readout condition. Projected onto the parent axis, "mammal" and "bird" land exactly where "animal" does (κ = 0), while an unrelated class such as "vehicle" lands near the origin (κ ≈ −1).</figcaption>
+</figure>
+
+<p>Is this geometry real, or an artifact of high dimensions? Golechha et al. point out that after whitening, almost everything is almost orthogonal, so near-zero cosines alone prove little.<sup class="cite"><a href="#r20">[20]</a></sup> The fix is to measure interference against a baseline. We define the normalized parent interference</p>
+$$\kappa \;=\; \frac{\langle \bar\ell_p,\, \bar\ell_c - \bar\ell_p\rangle}{\langle \bar\ell_p, \bar\ell_p\rangle},$$
+<p>where \(\kappa = 0\) means the child reads exactly like its parent on the parent readout, and \(\kappa = -1\) means the child is invisible to it. We compare true parents with random classes at the same WordNet depth across 459 parent–child edges.</p>
+
+<figure class="fig" id="fig6">
+	<div class="fig-title">Figure 6 · True parents read their children; random classes do not</div>
+	<div class="fig-sub">Bias-corrected parent interference \(\kappa\), median over 459 WordNet edges, in the causal inner product.</div>
+	<div class="legend">
+		<span><span class="sw" style="background:var(--s1)"></span>true parent</span>
+		<span><span class="sw" style="background:#fff;border:2px solid var(--ink-3);width:11px;height:11px"></span>random class, same depth</span>
+	</div>
+	<div class="chart" id="f6"></div>
+	<figcaption><b>The hierarchy is not a high-dimensional artifact.</b> A true parent's readout keeps 55–78% of its signal on a child (κ between −0.22 and −0.45). A random class at the same depth keeps 1–21% (κ between −0.79 and −0.99). The gap holds in every one of the 14 models, from 70M to 32B parameters. The interference is small but not zero: some of what makes a mammal a mammal does register on the animal readout, which is partial collapse rather than perfect factorization.</figcaption>
+</figure>
+
+<details class="methods">
+	<summary>How κ is estimated without bias</summary>
+	<p>Class vectors follow Park et al.: whiten the unembedding with its full-vocabulary covariance, then take a regularized LDA direction (Ledoit–Wolf shrinkage, computed in the \(n\times n\) dual when the class is small). Two corrections matter. (i) <em>Nesting</em>: if the parent is estimated from all its words, it already contains the child, which pushes κ toward 0 by construction. We estimate the parent only from words outside the child. (ii) <em>Finite samples</em>: noise inflates \(\langle\bar\ell_p,\bar\ell_p\rangle\). Every inner product is therefore cross-fitted on two disjoint word halves, and we subtract the κ of a pseudo-child (a size-matched random subset of the parent, whose true κ is 0). Using Park et al.'s single-sample, nested estimator instead gives cosines of about −0.01, which reproduces their "≈ 0", but most of that comes from nesting.</p>
+</details>
+
+<p><strong>The simplex is local; the 1/m is global.</strong> Park et al.'s simplices are neural collapse at the scale of one parent node: a handful of siblings, far fewer than the available dimensions, so a simplex and parent–child orthogonality fit comfortably. The tree as a whole, and above all its leaves (entities and tokens), outnumbers \(m\) by orders of magnitude, so globally the packing can do no better than the Welch floor. <strong>Park et al. see the local structure of this arrangement; Liu et al. see its global capacity constraint.</strong> Two papers that look unrelated are describing the same packing at two scales.</p>
+
+<h3>6.2 The rectified side: why neurons are clean</h3>
+
+<p>Now move into an MLP layer. The activation of a ReLU unit is nonnegative. The activation of a SwiGLU unit is a SiLU gate times a linear value. Each <em>half-axis</em> of such a unit (its positive part and its negative part) behaves as a rectified channel: it is near zero unless the gate opens, and when it opens it writes one fixed output vector. The observation above applies channel by channel. Neural collapse pushes class means apart, and among rectified channels, apart means disjoint. Each class acquires its own units.</p>
+
+<p>This predicts the anatomy of the Anthropic Fellows taxonomy, not just its headline:</p>
+<ul>
+	<li><strong>Type 3 should be rare.</strong> A unit that writes two unrelated concepts with the same sign gives those classes overlapping supports, which is the one thing rectified separation rules out. This is the ~1% result.</li>
+	<li><strong>Type 2 should exist.</strong> Two unrelated concepts on <em>opposite</em> signs of one unit occupy two different rectified channels, so their supports are still disjoint. Opposite signs never fire together, which is exactly how Shone and Dunlap describe Type 2.</li>
+	<li><strong>Type 1 should be common.</strong> NC1 collapses many different inputs onto one class mean. A unit that fires across varied contexts but always writes the same concept is within-class collapse viewed from a single neuron.</li>
+</ul>
+
+<p><strong>More classes than neurons: sharing goes up the tree.</strong> An MLP layer has more units than the residual stream has dimensions, but far fewer than there are entities or fine-grained concepts. When disjoint supports run out, some classes must share units. The cost function decides who shares: sharing is cheap between classes whose downstream uses agree, which means siblings. A unit shared by siblings is a unit that codes their <em>parent</em>. Turn on "sibling pairs" in Figure 1 and push \(K\) past 8 to watch this happen. This is recursive generalization: a neuron that starts at "iy" and branches to "diy" and "do it yourself" is a unit claimed by one subtree of related patterns. It is also Cammarata's ConvNeXt observation: when capacity shrinks, neurons cover coarser concepts instead of folding in unrelated ones. Under rectified collapse, a coarser concept is the only legal way to share.</p>
+
+<p><strong>The same tree, seen from both sides.</strong> Park's decomposition writes an entity as a sum of path contributions, \(\bar\ell_{\text{entity}} = \bar\ell_{\text{root}} + \sum_{\text{edges}} (\bar\ell_{\text{child}} - \bar\ell_{\text{parent}})\), with each increment approximately orthogonal to the level above. Anthropic's combinatorial coding writes a fact as a sparse combination of attribute neurons, each shared by every subject with that attribute. These are one structure seen from two sides. In the signed residual stream, the tree is a stack of nearly orthogonal subspaces in arbitrary orientation. In the rectified MLP basis, the same tree is a set of units, one per node.</p>
+
+<p><strong>A controlled test.</strong> The account makes a sharp prediction: aligned units need <em>both</em> rectification and class structure. Without rectification, the optimal arrangement is rotation-invariant and has no reason to line up with units. Without class structure, there are no classes to collapse onto. We trained a toy transformer block (an \(m\)-dimensional residual stream with a \(4m\)-unit MLP) on 4,096 sparse, Zipf-distributed entities. The model must reconstruct each entity from the residual stream. We crossed two factors: a ReLU or a linear hidden layer, and whether the block must also output class attributes from a three-level tree (4 coarse, 16 mid and 64 fine classes) through its MLP. Each condition was run at five widths (\(m = 16\) to \(256\)) with three seeds. We call a unit aligned when a single class indicator explains at least half of its variance across entities. The null is the <em>same</em> hidden representation expressed in a random orthonormal basis, so it asks directly whether the network's own basis is special.</p>
+
+<figure class="fig" id="fig7">
+	<div class="fig-title">Figure 7 · Aligned units need rectification <em>and</em> class structure</div>
+	<div class="fig-sub">Share of hidden units aligned with one class. Dots: one width each (\(m\) = 16 … 256, mean of 3 seeds). Bars: mean over widths. Dark ticks: the same representation in a random basis.</div>
+	<div class="legend">
+		<span><span class="sw" style="background:var(--s1)"></span>ReLU hidden layer</span>
+		<span><span class="sw" style="background:var(--s2)"></span>linear hidden layer</span>
+		<span><span class="ln" style="border-top-style:solid;border-top-color:#52514e;width:12px"></span>random-basis null</span>
+	</div>
+	<div class="chart" id="f7"></div>
+	<figcaption><b>Only the rectified layer with a class-structured target develops monosemantic units:</b> 6.4–11.5% of units at every width, against at most 0.4% in a random basis. Remove the rectification and they essentially vanish: 0% at three of five widths and at most 3.6% (null 1.0%) at the largest. Remove the class structure and they vanish entirely, even with ReLU. All four variants follow the same power law in width, so unit alignment and scaling are independent of each other.</figcaption>
+</figure>
+
+<!-- ============ 7 ============ -->
+<h2 id="picture">7. The full picture</h2>
+
+<table class="cmp">
+	<thead><tr><th></th><th>Residual stream</th><th>MLP neurons</th></tr></thead>
+	<tbody>
+		<tr><td>Coordinates</td><td>Signed, no privileged basis</td><td>Rectified (per half-axis), privileged basis</td></tr>
+		<tr><td>Classes vs. dims</td><td>\(K \gg m\)</td><td>\(K \gtrsim\) #units</td></tr>
+		<tr><td>What collapse yields</td><td>Local simplices inside a global Welch packing</td><td>Orthogonal frame, i.e. disjoint supports</td></tr>
+		<tr><td>Where overlap goes</td><td>To semantic relatives; the rest sits at \(\approx 1/m\)</td><td>Up the tree: shared units code parents</td></tr>
+		<tr><td>What you observe</td><td>Population superposition; \(1/m\) scaling</td><td>Monosemantic neurons; recursive generalization</td></tr>
+		<tr><td>Evidence</td><td>Figures 2, 4, 6</td><td>Figures 1, 7; Goodfire and Anthropic audits</td></tr>
+	</tbody>
+</table>
+
+<p>"Neural networks are already clean" and "superposition drives scaling" are both true. They describe one optimization pressure (pull related things together, push unrelated things apart) acting on two kinds of space. In the residual stream, the pressure runs into the Welch bound. Average interference cannot go below \(1/m\), so the network spends its fixed overlap budget on relatives and lets the vast majority of unrelated pairs sit at the floor. That floor, falling as \(1/m\) with width, is what Liu et al.'s scaling law is built on. In rectified neuron layers, the same pressure meets a sign constraint and turns separation into ownership: each unit belongs to one class, or to one subtree of related classes.</p>
+
+<p>For interpretability, this is good news with a clear division of labor. Neurons can be read directly; they are the rectified face of a collapse geometry, and their clean semantics is a structural consequence of training, not luck. The residual stream cannot be read coordinate by coordinate, and never could. It needs tools for population geometry: overlap budgets, hierarchical decompositions, and readout-relative measures like κ. Sparse dictionaries remain the natural instrument there. Their job is to recover a signed Welch packing, not to rescue polysemantic neurons.</p>
+
+<!-- ============ 8 ============ -->
+<h2 id="scope">8. Scope</h2>
+<ul>
+	<li>The neuron-level side relies on the Goodfire and Anthropic Fellows measurements. Whether the orthogonal-frame structure can be read off LLM MLP layers directly, by measuring support overlap between concept classes, is the natural next experiment.</li>
+	<li>Section 5 is exact as geometry. Its translation into loss follows Liu et al.'s analysis.</li>
+	<li>Attention heads are not discussed here. They may use superposition in entirely different ways.</li>
+</ul>
+
+<!-- ============ refs ============ -->
+<h2 id="refs">References</h2>
+<div class="refs">
+<ol>
+	<li id="r1">N. Cammarata. <a href="https://already-clean.goodfire.com/">Neural Networks Are Already Clean</a>. Goodfire, 2026.</li>
+	<li id="r2">J. Shone and L. Dunlap. <a href="https://alignment.anthropic.com/2026/neuron-basis-theory/">Returning to the Neuron Basis for Interpretability, Part 1</a>. Anthropic Alignment Science Blog, 2026.</li>
+	<li id="r3">L. Gao. <a href="https://www.lesswrong.com/posts/Dkh7pXKjoNWkkxQDz/neural-networks-are-not-already-clean">Neural networks are not already clean</a>. LessWrong, 2026.</li>
+	<li id="r4">C. Olah, N. Cammarata, L. Schubert, G. Goh, M. Petrov, S. Carter. <a href="https://distill.pub/2020/circuits/zoom-in/">Zoom In: An Introduction to Circuits</a>. Distill, 2020.</li>
+	<li id="r5">N. Elhage et al. <a href="https://arxiv.org/abs/2209.10652">Toy Models of Superposition</a>. Transformer Circuits Thread, 2022.</li>
+	<li id="r6">Y. Liu, Z. Liu, J. Gore. <a href="https://arxiv.org/abs/2505.10465">Superposition Yields Robust Neural Scaling</a>. NeurIPS 2025 (Best Paper Runner-up). <a href="https://github.com/liuyz0/SuperpositionScaling">Code</a>.</li>
+	<li id="r7">Z. J. Chen, H. Chen, Y. Liu, J. Gore. <a href="https://arxiv.org/abs/2602.01045">Superposition Unifies Power-Law Training Dynamics</a>. arXiv:2602.01045, 2026.</li>
+	<li id="r8">V. Papyan, X. Y. Han, D. L. Donoho. <a href="https://arxiv.org/abs/2008.08186">Prevalence of Neural Collapse during the Terminal Phase of Deep Learning Training</a>. PNAS 117(40):24652–24663, 2020.</li>
+	<li id="r9">R. Wu, V. Papyan. <a href="https://arxiv.org/abs/2405.17767">Linguistic Collapse: Neural Collapse in (Large) Language Models</a>. NeurIPS 2024.</li>
+	<li id="r10">J. Jiang, J. Zhou, P. Wang, Q. Qu, D. Mixon, C. You, Z. Zhu. <a href="https://arxiv.org/abs/2310.05351">Generalized Neural Collapse for a Large Number of Classes</a>. arXiv:2310.05351, 2023.</li>
+	<li id="r11">T. Tirer, J. Bruna. <a href="https://arxiv.org/abs/2202.08087">Extended Unconstrained Features Model for Exploring Deep Neural Collapse</a>. ICML 2022.</li>
+	<li id="r12">L. R. Welch. <a href="https://doi.org/10.1109/TIT.1974.1055219">Lower Bounds on the Maximum Cross Correlation of Signals</a>. IEEE Transactions on Information Theory 20(3):397–399, 1974.</li>
+	<li id="r13">J. J. Benedetto, M. Fickus. <a href="https://doi.org/10.1023/A:1021323312367">Finite Normalized Tight Frames</a>. Advances in Computational Mathematics 18:357–385, 2003.</li>
+	<li id="r14">K. Park, Y. J. Choe, Y. Jiang, V. Veitch. <a href="https://arxiv.org/abs/2406.01506">The Geometry of Categorical and Hierarchical Concepts in Large Language Models</a>. ICLR 2025.</li>
+	<li id="r15">T. Bricken et al. <a href="https://transformer-circuits.pub/2023/monosemantic-features/index.html">Towards Monosemanticity: Decomposing Language Models With Dictionary Learning</a>. Transformer Circuits Thread, 2023.</li>
+	<li id="r16">A. Templeton et al. <a href="https://transformer-circuits.pub/2024/scaling-monosemanticity/index.html">Scaling Monosemanticity: Extracting Interpretable Features from Claude 3 Sonnet</a>. Transformer Circuits Thread, 2024.</li>
+	<li id="r17">S. Biderman et al. <a href="https://arxiv.org/abs/2304.01373">Pythia: A Suite for Analyzing Large Language Models Across Training and Scaling</a>. ICML 2023.</li>
+	<li id="r18">Qwen Team. <a href="https://arxiv.org/abs/2505.09388">Qwen3 Technical Report</a>. arXiv:2505.09388, 2025.</li>
+	<li id="r19">H. Dang, T. Tran, T. Nguyen, N. Ho. <a href="https://arxiv.org/abs/2401.02058">Neural Collapse for Cross-entropy Class-Imbalanced Learning with Unconstrained ReLU Feature Model</a>. arXiv:2401.02058, 2024.</li>
+	<li id="r20">S. Golechha, L. Bushnaq, E. Ong, N. Kayal, N. Schoots. <a href="https://www.lesswrong.com/posts/eczwWrmX5XNEo7JsS/intricacies-of-feature-geometry-in-large-language-models">Intricacies of Feature Geometry in Large Language Models</a>. ICLR 2025 Blogpost Track.</li>
+</ol>
+</div>
+
+<p class="back"><a href="../blog.html">← All posts</a></p>
+</article>
+</main>
+
+<footer>
+	<p class="copyright">© 2026 Wenjie Sun. Last updated on 2026-11.</p>
+</footer>
+
+<div class="tt" id="tt"></div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+	if (window.renderMathInElement) {
+		renderMathInElement(document.body, {
+			delimiters: [{left: "$$", right: "$$", display: true}, {left: "\\(", right: "\\)", display: false}],
+			throwOnError: false
+		});
+	}
+});
+window.addEventListener("load", function () {
+	if (window.renderMathInElement) {
+		renderMathInElement(document.body, {
+			delimiters: [{left: "$$", right: "$$", display: true}, {left: "\\(", right: "\\)", display: false}],
+			throwOnError: false
+		});
+	}
+});
+</script>
+
+<script>
+(function () {
+"use strict";
+const C = { s1: "#2a78d6", s2: "#eb6834", s3: "#1baf7a", ink1: "#0b0b0b", ink2: "#52514e", ink3: "#898781", grid: "#e6e4dc", axis: "#c3c2b7", surf: "#fcfcfb", mid: "#f0efec" };
+const tt = document.getElementById("tt");
+function showTT(ev, html) { tt.innerHTML = html; tt.style.opacity = 1; moveTT(ev); }
+function moveTT(ev) {
+	const w = tt.offsetWidth, h = tt.offsetHeight;
+	let x = ev.clientX + 14, y = ev.clientY + 14;
+	if (x + w > window.innerWidth - 8) x = ev.clientX - w - 14;
+	if (y + h > window.innerHeight - 8) y = ev.clientY - h - 14;
+	tt.style.left = x + "px"; tt.style.top = y + "px";
+}
+function hideTT() { tt.style.opacity = 0; }
+function widthOf(el) { return Math.max(280, el.getBoundingClientRect().width); }
+const fmtE = v => { const e = Math.floor(Math.log10(v)); return (v / Math.pow(10, e)).toFixed(2) + "×10" + String(e).replace("-", "⁻").replace(/\d/g, d => "⁰¹²³⁴⁵⁶⁷⁸⁹"[d]); };
+
+/* ---------------- Figure 1: optimization demo ---------------- */
+(function fig1() {
+	const D = 8, ETA = 0.05, EG = 0.6, ITERS = 2000, PER_FRAME = 20;
+	let K = 6, hier = false, Us = null, Up = null, it = 0, raf = null, seed = 1;
+	const rng = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+	const randn = () => { let u = 0, v = 0; while (u === 0) u = rng(); while (v === 0) v = rng(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+	const norm = r => { let s = 0; for (const x of r) s += x * x; s = Math.sqrt(s) || 1; for (let k = 0; k < r.length; k++) r[k] /= s; return r; };
+	const dot = (a, b) => { let s = 0; for (let k = 0; k < D; k++) s += a[k] * b[k]; return s; };
+	const sib = (i, j) => hier && Math.floor(i / 2) === Math.floor(j / 2);
+	function init() {
+		seed = Math.floor(Math.random() * 1e9) + 1;
+		Us = []; Up = [];
+		for (let i = 0; i < K; i++) {
+			const a = new Float64Array(D), b = new Float64Array(D);
+			for (let k = 0; k < D; k++) { a[k] = randn(); b[k] = Math.abs(randn()) + 0.05; }
+			Us.push(norm(a)); Up.push(norm(b));
+		}
+		it = 0;
+	}
+	function step(U, pos) {
+		const pairs = [];
+		let mx = -Infinity;
+		const BETA = 6 + 30 * Math.min(1, it / (0.7 * ITERS));
+		for (let i = 0; i < K; i++) for (let j = i + 1; j < K; j++) {
+			if (sib(i, j)) continue;
+			const z = BETA * dot(U[i], U[j]);
+			pairs.push([i, j, z]); if (z > mx) mx = z;
+		}
+		if (!pairs.length) return;
+		let Z = 0; for (const p of pairs) { p[2] = Math.exp(p[2] - mx); Z += p[2]; }
+		const G = U.map(() => new Float64Array(D));
+		for (const [i, j, e] of pairs) { const a = e / Z; for (let k = 0; k < D; k++) { G[i][k] += a * U[j][k]; G[j][k] += a * U[i][k]; } }
+		for (let i = 0; i < K; i++) {
+			const g = G[i], u = U[i], gu = dot(g, u);
+			if (pos) {
+				// exponentiated gradient keeps entries positive, so unused units can be re-recruited
+				const noise = 0.02 * Math.max(0, 1 - it / (0.6 * ITERS));
+				for (let k = 0; k < D; k++) u[k] = u[k] * Math.exp(-EG * (g[k] - gu * u[k])) + noise * rng();
+			} else {
+				for (let k = 0; k < D; k++) u[k] -= ETA * (g[k] - gu * u[k]);
+			}
+			norm(u);
+		}
+	}
+	const divScale = d3.scaleLinear().domain([-0.75, 0, 0.75]).range([C.s1, C.mid, "#e34948"]).clamp(true).interpolate(d3.interpolateRgb);
+	const seqScale = d3.scaleLinear().domain([0, 0.35, 0.8]).range([C.mid, "#6da7ec", "#0d366b"]).clamp(true).interpolate(d3.interpolateRgb);
+	function order(U, pos) {
+		const cols = d3.range(D).map(c => {
+			let best = 0, bv = -1;
+			for (let i = 0; i < K; i++) { const v = pos ? U[i][c] : Math.abs(U[i][c]); if (v > bv) { bv = v; best = i; } }
+			return { c, best, bv };
+		});
+		cols.sort((a, b) => a.best - b.best || b.bv - a.bv);
+		return cols.map(d => d.c);
+	}
+	function draw(el, U, pos, statEl) {
+		const W = widthOf(el), lab = 26, cell = Math.min(30, (W - lab - 4) / D), H = cell * K + 4;
+		const svg = d3.select(el).selectAll("svg").data([0]).join("svg").attr("viewBox", `0 0 ${lab + cell * D + 2} ${H}`);
+		const cols = order(U, pos);
+		const data = [];
+		for (let i = 0; i < K; i++) for (let jj = 0; jj < D; jj++) data.push({ i, jj, v: U[i][cols[jj]], unit: cols[jj] + 1 });
+		svg.selectAll("rect.cell").data(data).join("rect").attr("class", "cell")
+			.attr("x", d => lab + d.jj * cell + 1).attr("y", d => d.i * cell + 1)
+			.attr("width", cell - 2).attr("height", cell - 2).attr("rx", 2)
+			.attr("fill", d => pos ? seqScale(d.v) : divScale(d.v))
+			.on("mousemove", (ev, d) => showTT(ev, `<b>class ${d.i + 1}</b> · unit ${d.unit}<br><span class="k">weight</span> ${d.v.toFixed(2)}`))
+			.on("mouseleave", hideTT);
+		const rows = d3.range(K).map(i => ({ i, g: Math.floor(i / 2) }));
+		svg.selectAll("text.rl").data(rows).join("text").attr("class", "rl")
+			.attr("x", lab - 6).attr("y", d => d.i * cell + cell / 2 + 4).attr("text-anchor", "end")
+			.attr("font-size", 10.5).attr("fill", C.ink3).text(d => d.i + 1);
+		svg.selectAll("rect.sib").data(hier ? d3.range(Math.ceil(K / 2)) : []).join("rect").attr("class", "sib")
+			.attr("x", 1).attr("y", g => g * 2 * cell + 2).attr("width", 3)
+			.attr("height", g => Math.min(2, K - 2 * g) * cell - 4).attr("rx", 1.5)
+			.attr("fill", g => [C.s1, C.s2, C.s3, "#e87ba4", "#6250d6", "#eda100", "#008300"][g % 7]);
+		// stats
+		let mxc = -1, mxu = -1;
+		for (let i = 0; i < K; i++) for (let j = i + 1; j < K; j++) { const c = dot(U[i], U[j]); if (c > mxc) mxc = c; if (!sib(i, j) && c > mxu) mxu = c; }
+		const thr = 0.08;
+		let upc = 0; for (let i = 0; i < K; i++) for (let k = 0; k < D; k++) if (Math.abs(U[i][k]) > thr) upc++;
+		let cpu = 0, used = 0;
+		for (let k = 0; k < D; k++) { let c = 0; for (let i = 0; i < K; i++) if (Math.abs(U[i][k]) > thr) c++; if (c) { cpu += c; used++; } }
+		const statList = [
+			[(hier ? mxu : mxc).toFixed(2), hier ? "max cosine, non-siblings" : "max cosine between classes"],
+			[(upc / K).toFixed(1), "units used per class"],
+			[used ? (cpu / used).toFixed(1) : "–", "classes per unit"]
+		];
+		d3.select(statEl).selectAll("div.stat").data(statList).join(enter => {
+			const d = enter.append("div").attr("class", "stat");
+			d.append("div").attr("class", "v"); d.append("div").attr("class", "l"); return d;
+		}).call(s => { s.select(".v").text(d => d[0]); s.select(".l").text(d => d[1]); });
+	}
+	const elA = document.getElementById("f1-a"), elB = document.getElementById("f1-b");
+	const sA = document.getElementById("f1-sa"), sB = document.getElementById("f1-sb");
+	function render() { draw(elA, Us, false, sA); draw(elB, Up, true, sB); }
+	function loop() {
+		for (let t = 0; t < PER_FRAME && it < ITERS; t++, it++) { step(Us, false); step(Up, true); }
+		render();
+		if (it < ITERS) raf = requestAnimationFrame(loop); else raf = null;
+	}
+	function restart() { if (raf) cancelAnimationFrame(raf); init(); loop(); }
+	const kIn = document.getElementById("f1-k"), kv = document.getElementById("f1-kv");
+	kIn.addEventListener("input", () => { K = +kIn.value; kv.textContent = K; restart(); });
+	document.getElementById("f1-h").addEventListener("change", e => { hier = e.target.checked; restart(); });
+	document.getElementById("f1-run").addEventListener("click", restart);
+	let started = false;
+	const io = new IntersectionObserver(es => { if (!started && es.some(e => e.isIntersecting)) { started = true; restart(); } }, { threshold: 0.2 });
+	init(); render(); io.observe(document.getElementById("fig1"));
+	window.addEventListener("resize", () => render());
+})();
+
+/* ---------------- Figure 2 (#f3): Welch floor ---------------- */
+(function fig3() {
+	const N = 32768;
+	const rows = [{"model":"pythia-1.4b","family":"pythia","m":2048,"center":0.00098635,"pc16":0.00057632,"xw":0.00054803},{"model":"pythia-12b","family":"pythia","m":5120,"center":0.00036645,"pc16":0.00023975,"xw":0.00025017},{"model":"pythia-160m","family":"pythia","m":768,"center":0.00597091,"pc16":0.00181798,"xw":0.00139317},{"model":"pythia-1b","family":"pythia","m":2048,"center":0.00097091,"pc16":0.00058491,"xw":0.00054994},{"model":"pythia-2.8b","family":"pythia","m":2560,"center":0.00077316,"pc16":0.00046391,"xw":0.00044689},{"model":"pythia-410m","family":"pythia","m":1024,"center":0.00195349,"pc16":0.00114213,"xw":0.00105556},{"model":"pythia-6.9b","family":"pythia","m":4096,"center":0.00047322,"pc16":0.00029454,"xw":0.00029824},{"model":"pythia-70m","family":"pythia","m":512,"center":0.00464089,"pc16":0.00279171,"xw":0.00209001},{"model":"qwen3-0.6b","family":"qwen3","m":1024,"center":0.00281069,"pc16":0.00126022,"xw":0.0010886},{"model":"qwen3-1.7b","family":"qwen3","m":2048,"center":0.00166643,"pc16":0.00067503,"xw":0.0005464},{"model":"qwen3-14b","family":"qwen3","m":5120,"center":0.00069525,"pc16":0.00024874,"xw":0.00022807},{"model":"qwen3-32b","family":"qwen3","m":5120,"center":0.00135407,"pc16":0.00024245,"xw":0.00022881},{"model":"qwen3-4b","family":"qwen3","m":2560,"center":0.00096781,"pc16":0.00050319,"xw":0.00044049},{"model":"qwen3-8b","family":"qwen3","m":4096,"center":0.0007696,"pc16":0.00033903,"xw":0.00028081},{"model":"qwen3.5-2b","family":"qwen35","m":2048,"center":0.0025239,"pc16":0.00067607,"xw":0.0005986},{"model":"qwen3.5-4b","family":"qwen35","m":2560,"center":0.00255552,"pc16":0.00055395,"xw":0.00048701},{"model":"qwen3.5-9b","family":"qwen35","m":4096,"center":0.00133681,"pc16":0.0003757,"xw":0.00030971},{"model":"qwen3.6-27b","family":"qwen35","m":5120,"center":0.00097378,"pc16":0.00030322,"xw":0.00024934}];
+	const fam = { pythia: { c: C.s1, n: "Pythia" }, qwen3: { c: C.s2, n: "Qwen3" }, qwen35: { c: C.s3, n: "Qwen3.5/3.6" } };
+	const welch = (m, v) => { const me = v === "pc16" ? m - 16 : m; return (N - me) / (me * (N - 1)); };
+	const name = s => s.replace("pythia-", "Pythia-").replace("qwen3.6-", "Qwen3.6-").replace("qwen3.5-", "Qwen3.5-").replace("qwen3-", "Qwen3-").replace(/(\d)b$/, "$1B").replace(/(\d)m$/, "$1M");
+	const el = document.getElementById("f3"), cap = document.getElementById("f3-cap");
+	let v = "pc16";
+	const caps = {
+		center: "<b>Centered only.</b> The mean is removed, but a few high-variance outlier directions remain and inflate the overlap to 2–8× the bound. They also make the trend noisy, especially for the Qwen families.",
+		pc16: "<b>Top 16 principal components removed</b> (16 of 512–5,120 dimensions). Every model lands within 1.2–1.8× of the bound, and each family follows it across a 10× range of widths. Fitted slopes: Pythia −1.07, Qwen3 −1.01, Qwen3.5/3.6 −0.86.",
+		xw: "<b>Cross-whitened</b> (covariance estimated on a disjoint half of the vocabulary). Same conclusion with no components discarded: 1.1–1.9× the bound, with fitted slopes of −0.93 to −0.97."
+	};
+	function draw() {
+		const W = widthOf(el), H = Math.round(Math.min(380, Math.max(260, W * 0.55)));
+		const mg = { t: 10, r: 16, b: 42, l: 64 };
+		const svg = d3.select(el).selectAll("svg").data([0]).join("svg").attr("viewBox", `0 0 ${W} ${H}`);
+		const x = d3.scaleLog().domain([440, 6000]).range([mg.l, W - mg.r]);
+		const ys = rows.map(r => r[v]).concat([welch(5120, v), welch(512, v)]);
+		const y = d3.scaleLog().domain([d3.min(ys) * 0.8, d3.max(ys) * 1.25]).range([H - mg.b, mg.t]).nice();
+		const xt = [512, 1024, 2048, 4096];
+		svg.selectAll("g.gx").data([0]).join("g").attr("class", "gridline gx").attr("transform", `translate(0,${H - mg.b})`).call(d3.axisBottom(x).tickValues(xt).tickSize(-(H - mg.t - mg.b)).tickFormat(""));
+		svg.selectAll("g.gy").data([0]).join("g").attr("class", "gridline gy").attr("transform", `translate(${mg.l},0)`).call(d3.axisLeft(y).ticks(4).tickSize(-(W - mg.l - mg.r)).tickFormat(""));
+		svg.selectAll("g.ax").data([0]).join("g").attr("class", "axis ax").attr("transform", `translate(0,${H - mg.b})`).call(d3.axisBottom(x).tickValues(xt).tickFormat(d3.format("d")).tickSizeOuter(0));
+		svg.selectAll("g.ay").data([0]).join("g").attr("class", "axis ay").attr("transform", `translate(${mg.l},0)`).call(d3.axisLeft(y).ticks(4, "~e").tickSizeOuter(0));
+		svg.selectAll("text.xl").data([0]).join("text").attr("class", "xl").attr("x", (mg.l + W - mg.r) / 2).attr("y", H - 6).attr("text-anchor", "middle").attr("font-size", 11.5).attr("fill", C.ink2).text("hidden width m");
+		svg.selectAll("text.yl").data([0]).join("text").attr("class", "yl").attr("transform", `translate(14,${(H - mg.b + mg.t) / 2}) rotate(-90)`).attr("text-anchor", "middle").attr("font-size", 11.5).attr("fill", C.ink2).text("mean squared cosine");
+		const ms = d3.range(Math.log(440), Math.log(6000), 0.02).map(Math.exp);
+		svg.selectAll("path.welch").data([0]).join("path").attr("class", "welch").attr("fill", "none").attr("stroke", C.ink3).attr("stroke-width", 1.6).attr("stroke-dasharray", "5 4")
+			.transition().duration(450).attr("d", d3.line().x(m => x(m)).y(m => y(welch(m, v)))(ms));
+		svg.selectAll("text.wl").data([0]).join("text").attr("class", "wl").attr("font-size", 11).attr("fill", C.ink3)
+			.transition().duration(450).attr("x", x(620)).attr("y", y(welch(620, v)) + 20).text("Welch bound");
+		const jitter = r => r.family === "qwen3" ? 1.02 : r.family === "qwen35" ? 0.98 : 1;
+		svg.selectAll("circle.pt").data(rows, d => d.model).join("circle").attr("class", "pt")
+			.attr("r", 5.5).attr("fill", d => fam[d.family].c).attr("stroke", C.surf).attr("stroke-width", 2).attr("cx", d => x(d.m * jitter(d)))
+			.transition().duration(450).attr("cy", d => y(d[v]));
+		svg.selectAll("circle.hit").data(rows, d => d.model).join("circle").attr("class", "hit")
+			.attr("r", 11).attr("fill", "transparent").attr("cx", d => x(d.m * jitter(d))).attr("cy", d => y(d[v]))
+			.on("mousemove", (ev, d) => showTT(ev, `<b>${name(d.model)}</b><br><span class="k">m</span> ${d.m}<br><span class="k">c̄²</span> ${fmtE(d[v])}<br><span class="k">× Welch</span> ${(d[v] / welch(d.m, v)).toFixed(2)}`))
+			.on("mouseleave", hideTT);
+		cap.innerHTML = caps[v];
+	}
+	d3.selectAll("#f3-seg button").on("click", function () {
+		d3.selectAll("#f3-seg button").classed("on", false); d3.select(this).classed("on", true);
+		v = this.dataset.v; draw();
+	});
+	draw(); window.addEventListener("resize", draw);
+})();
+
+/* ---------------- Figure 4: overlap by WordNet distance ---------------- */
+(function fig4() {
+	const bins = ["2", "3", "4", "5–6", "7+"];
+	const M = [["pythia-70m",512,[12.82,5.79,3.96,2.89,1.80]],["pythia-160m",768,[15.67,6.58,4.38,3.05,1.79]],["pythia-410m",1024,[15.84,5.85,3.63,2.44,1.41]],["pythia-1b",2048,[22.12,7.31,4.30,2.76,1.48]],["pythia-1.4b",2048,[22.47,7.33,4.28,2.71,1.44]],["pythia-2.8b",2560,[25.36,8.04,4.59,2.86,1.47]],["pythia-6.9b",4096,[30.23,8.85,4.93,2.99,1.49]],["pythia-12b",5120,[33.32,9.50,5.24,3.14,1.53]],["qwen3-0.6b",1024,[14.26,5.71,3.69,2.60,1.55]],["qwen3-1.7b",2048,[22.64,8.27,5.11,3.40,1.76]],["qwen3-4b",2560,[23.24,7.86,4.67,3.07,1.62]],["qwen3-8b",4096,[32.11,10.38,6.03,3.82,1.80]],["qwen3-14b",5120,[28.32,8.35,4.87,3.09,1.58]],["qwen3-32b",5120,[24.88,7.13,4.19,2.70,1.47]]]
+		.map(([model, m, v]) => ({ model, m, v, fam: model.startsWith("pythia") ? "pythia" : "qwen3" }));
+	const pairs = ["15k", "42k", "105k", "635k", "21.5M"];
+	const name = s => s.replace("pythia-", "Pythia-").replace("qwen3-", "Qwen3-").replace(/(\d)b$/, "$1B").replace(/(\d)m$/, "$1M");
+	const el = document.getElementById("f4");
+	const op = d3.scaleLog().domain([512, 5120]).range([0.35, 1]);
+	function draw() {
+		const W = widthOf(el), H = Math.round(Math.min(360, Math.max(250, W * 0.5)));
+		const mg = { t: 12, r: 18, b: 62, l: 54 };
+		const svg = d3.select(el).selectAll("svg").data([0]).join("svg").attr("viewBox", `0 0 ${W} ${H}`);
+		const x = d3.scalePoint().domain(bins).range([mg.l + 10, W - mg.r - 10]);
+		const y = d3.scaleLog().domain([0.9, 40]).range([H - mg.b, mg.t]);
+		svg.selectAll("g.gy").data([0]).join("g").attr("class", "gridline gy").attr("transform", `translate(${mg.l},0)`).call(d3.axisLeft(y).tickValues([1, 2, 5, 10, 20]).tickSize(-(W - mg.l - mg.r)).tickFormat(""));
+		svg.selectAll("g.ax").data([0]).join("g").attr("class", "axis ax").attr("transform", `translate(0,${H - mg.b})`).call(d3.axisBottom(x).tickSizeOuter(0));
+		svg.selectAll("g.ay").data([0]).join("g").attr("class", "axis ay").attr("transform", `translate(${mg.l},0)`).call(d3.axisLeft(y).tickValues([1, 2, 5, 10, 20]).tickFormat(d => d + "×").tickSizeOuter(0));
+		svg.selectAll("text.xl").data([0]).join("text").attr("class", "xl").attr("x", (mg.l + W - mg.r) / 2).attr("y", H - 8).attr("text-anchor", "middle").attr("font-size", 11.5).attr("fill", C.ink2).text(W < 520 ? "WordNet path length (closer → farther)" : "WordNet path length between the two nouns  (closer → farther)");
+		svg.selectAll("text.yl").data([0]).join("text").attr("class", "yl").attr("transform", `translate(13,${(H - mg.b + mg.t) / 2}) rotate(-90)`).attr("text-anchor", "middle").attr("font-size", 11.5).attr("fill", C.ink2).text("overlap vs. random");
+		svg.selectAll("line.base").data([0]).join("line").attr("class", "base").attr("x1", mg.l).attr("x2", W - mg.r).attr("y1", y(1)).attr("y2", y(1)).attr("stroke", C.ink3).attr("stroke-width", 1.4).attr("stroke-dasharray", "5 4");
+		const line = d3.line().x((d, i) => x(bins[i])).y(d => y(d));
+		const g = svg.selectAll("g.lines").data([0]).join("g").attr("class", "lines");
+		const paths = g.selectAll("path.ln").data(M, d => d.model).join("path").attr("class", "ln")
+			.attr("fill", "none").attr("stroke", d => d.fam === "pythia" ? C.s1 : C.s2).attr("stroke-width", 2)
+			.attr("stroke-opacity", d => op(d.m)).attr("d", d => line(d.v));
+		const hits = g.selectAll("path.hitl").data(M, d => d.model).join("path").attr("class", "hitl")
+			.attr("fill", "none").attr("stroke", "transparent").attr("stroke-width", 12).attr("d", d => line(d.v))
+			.on("mousemove", (ev, d) => {
+				paths.attr("stroke-opacity", p => p.model === d.model ? 1 : 0.12).attr("stroke-width", p => p.model === d.model ? 3 : 2);
+				showTT(ev, `<b>${name(d.model)}</b> (m = ${d.m})<br>` + bins.map((b, i) => `<span class="k">path ${b}:</span> ${d.v[i].toFixed(1)}×`).join("<br>"));
+			})
+			.on("mouseleave", () => { paths.attr("stroke-opacity", d => op(d.m)).attr("stroke-width", 2); hideTT(); });
+		svg.selectAll("text.pc").data(pairs).join("text").attr("class", "pc").attr("x", (d, i) => x(bins[i])).attr("y", H - mg.b + 31)
+			.attr("text-anchor", "middle").attr("font-size", 9.5).attr("fill", C.ink3).text(d => W < 520 ? d : d + " pairs");
+		svg.selectAll("text.bl").data([0]).join("text").attr("class", "bl").attr("x", W - mg.r - 2).attr("y", y(1) - 6).attr("text-anchor", "end").attr("font-size", 10.5).attr("fill", C.ink3).text("random packing (1/m)");
+	}
+	draw(); window.addEventListener("resize", draw);
+})();
+
+/* ---------------- Figure 6: kappa dumbbell ---------------- */
+(function fig6() {
+	const R = [["Pythia-70M",512,-0.216,-0.879],["Pythia-160M",768,-0.278,-0.921],["Pythia-410M",1024,-0.280,-0.934],["Pythia-1B",2048,-0.355,-0.951],["Pythia-1.4B",2048,-0.360,-0.960],["Pythia-2.8B",2560,-0.369,-0.969],["Pythia-6.9B",4096,-0.404,-0.982],["Pythia-12B",5120,-0.448,-0.991],
+		["Qwen3-0.6B",1024,-0.220,-0.785],["Qwen3-1.7B",2048,-0.264,-0.830],["Qwen3-4B",2560,-0.280,-0.877],["Qwen3-8B",4096,-0.310,-0.894],["Qwen3-14B",5120,-0.328,-0.900],["Qwen3-32B",5120,-0.325,-0.884]]
+		.map(([n, m, r, q]) => ({ n, m, r, q }));
+	const el = document.getElementById("f6");
+	function draw() {
+		const W = widthOf(el), rowH = 21, gap = 14;
+		const mg = { t: 28, r: 18, b: 34, l: W < 480 ? 86 : 96 };
+		const H = mg.t + mg.b + rowH * R.length + gap;
+		const svg = d3.select(el).selectAll("svg").data([0]).join("svg").attr("viewBox", `0 0 ${W} ${H}`);
+		const x = d3.scaleLinear().domain([-1.02, 0.04]).range([mg.l, W - mg.r]);
+		const yOf = i => mg.t + i * rowH + (i >= 8 ? gap : 0) + rowH / 2;
+		svg.selectAll("g.gx").data([0]).join("g").attr("class", "gridline gx").attr("transform", `translate(0,${H - mg.b})`).call(d3.axisBottom(x).tickValues([-1, -0.75, -0.5, -0.25, 0]).tickSize(-(H - mg.t - mg.b)).tickFormat(""));
+		svg.selectAll("g.ax").data([0]).join("g").attr("class", "axis ax").attr("transform", `translate(0,${H - mg.b})`).call(d3.axisBottom(x).tickValues([-1, -0.75, -0.5, -0.25, 0]).tickFormat(d3.format(".2~f")).tickSizeOuter(0));
+		svg.selectAll("line.zero").data([0]).join("line").attr("class", "zero").attr("x1", x(0)).attr("x2", x(0)).attr("y1", mg.t - 6).attr("y2", H - mg.b).attr("stroke", "#9aa6ad");
+		svg.selectAll("text.an").data([["← invisible to parent readout", x(-1), "start"], ["reads exactly like parent →", x(0), "end"]]).join("text").attr("class", "an")
+			.attr("x", d => d[1]).attr("y", 12).attr("text-anchor", d => d[2]).attr("font-size", 10.5).attr("fill", C.ink3).text(d => d[0]);
+		svg.selectAll("text.fl").data([["Pythia", 0], ["Qwen3", 8]]).join("text").attr("class", "fl")
+			.attr("x", 4).attr("y", d => yOf(d[1]) - rowH / 2 - 2).attr("font-size", 0).text("");
+		const g = svg.selectAll("g.row").data(R).join(enter => {
+			const r = enter.append("g").attr("class", "row");
+			r.append("text").attr("class", "lab"); r.append("line").attr("class", "bar");
+			r.append("circle").attr("class", "q"); r.append("circle").attr("class", "r"); r.append("rect").attr("class", "hit");
+			return r;
+		}).attr("transform", (d, i) => `translate(0,${yOf(i)})`);
+		g.select("text.lab").attr("x", mg.l - 10).attr("y", 4).attr("text-anchor", "end").attr("font-size", 11).attr("fill", C.ink2).text(d => d.n);
+		g.select("line.bar").attr("x1", d => x(d.q)).attr("x2", d => x(d.r)).attr("stroke", C.axis).attr("stroke-width", 3).attr("stroke-linecap", "round");
+		g.select("circle.q").attr("cx", d => x(d.q)).attr("r", 5).attr("fill", "#fff").attr("stroke", C.ink3).attr("stroke-width", 2);
+		g.select("circle.r").attr("cx", d => x(d.r)).attr("r", 6).attr("fill", C.s1).attr("stroke", C.surf).attr("stroke-width", 2);
+		g.select("rect.hit").attr("x", mg.l).attr("y", -rowH / 2).attr("width", W - mg.l - mg.r).attr("height", rowH).attr("fill", "transparent")
+			.on("mousemove", (ev, d) => showTT(ev, `<b>${d.n}</b> (m = ${d.m})<br><span class="k">true parent κ</span> ${d.r.toFixed(2)} · keeps ${Math.round((1 + d.r) * 100)}%<br><span class="k">random class κ</span> ${d.q.toFixed(2)} · keeps ${Math.round((1 + d.q) * 100)}%`))
+			.on("mouseleave", hideTT);
+	}
+	draw(); window.addEventListener("resize", draw);
+})();
+
+/* ---------------- Figure 7: aligned units ---------------- */
+(function fig7() {
+	const conds = [
+		{ k: "ReLU + class targets", c: C.s1, v: [11.5, 7.8, 6.4, 7.3, 6.5], nl: [0.4, 0, 0, 0, 0] },
+		{ k: "linear + class targets", c: C.s2, v: [0, 0, 0, 0.7, 3.6], nl: [0.7, 0, 0, 0.1, 1.0] },
+		{ k: "ReLU, no classes", c: C.s1, v: [0, 0, 0, 0, 0], nl: [0, 0, 0, 0, 0] },
+		{ k: "linear, no classes", c: C.s2, v: [0, 0, 0, 0, 0], nl: [0, 0, 0, 0, 0] }
+	];
+	const ms = [16, 32, 64, 128, 256];
+	const el = document.getElementById("f7");
+	function draw() {
+		const W = widthOf(el), H = 270, mg = { t: 14, r: 12, b: 48, l: 44 };
+		const svg = d3.select(el).selectAll("svg").data([0]).join("svg").attr("viewBox", `0 0 ${W} ${H}`);
+		const x = d3.scaleBand().domain(conds.map(d => d.k)).range([mg.l, W - mg.r]).padding(0.32);
+		const y = d3.scaleLinear().domain([0, 12.5]).range([H - mg.b, mg.t]);
+		svg.selectAll("g.gy").data([0]).join("g").attr("class", "gridline gy").attr("transform", `translate(${mg.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W - mg.l - mg.r)).tickFormat(""));
+		svg.selectAll("g.ay").data([0]).join("g").attr("class", "axis ay").attr("transform", `translate(${mg.l},0)`).call(d3.axisLeft(y).ticks(5).tickFormat(d => d + "%").tickSizeOuter(0));
+		svg.selectAll("g.ax").data([0]).join("g").attr("class", "axis ax").attr("transform", `translate(0,${H - mg.b})`).call(d3.axisBottom(x).tickSizeOuter(0))
+			.selectAll(".tick text").call(t => t.each(function (d) {
+				const words = d.split(/ (?=\+|no|,)|, /); const s = d3.select(this); s.text(null);
+				const parts = d.includes("+") ? [d.split(" + ")[0], "+ " + d.split(" + ")[1]] : d.split(", ");
+				parts.forEach((p, i) => s.append("tspan").attr("x", 0).attr("dy", i ? "1.2em" : "0.9em").text(p));
+			}));
+		const g = svg.selectAll("g.cond").data(conds).join(enter => {
+			const e = enter.append("g").attr("class", "cond"); e.append("rect").attr("class", "bar"); return e;
+		});
+		g.select("rect.bar").attr("x", d => x(d.k)).attr("width", x.bandwidth()).attr("rx", 3)
+			.attr("y", d => y(d3.mean(d.v))).attr("height", d => Math.max(0, y(0) - y(d3.mean(d.v))))
+			.attr("fill", d => d.c).attr("fill-opacity", 0.22);
+		g.selectAll("line.null").data(d => [{ d, n: d3.max(d.nl) }]).join("line").attr("class", "null")
+			.attr("x1", o => x(o.d.k) + 4).attr("x2", o => x(o.d.k) + x.bandwidth() - 4).attr("y1", o => y(o.n)).attr("y2", o => y(o.n))
+			.attr("stroke", "#52514e").attr("stroke-width", 2);
+		g.selectAll("circle.dot").data(d => d.v.map((v, i) => ({ d, v, i, n: d.nl[i] }))).join("circle").attr("class", "dot")
+			.attr("cx", o => x(o.d.k) + x.bandwidth() * (0.18 + 0.16 * o.i)).attr("cy", o => y(o.v)).attr("r", 5)
+			.attr("fill", o => o.d.c).attr("stroke", C.surf).attr("stroke-width", 1.5)
+			.on("mousemove", (ev, o) => showTT(ev, `<b>${o.d.k}</b><br><span class="k">m</span> ${ms[o.i]}<br><span class="k">aligned units</span> ${o.v.toFixed(1)}%<br><span class="k">null</span> ${o.n.toFixed(1)}%`))
+			.on("mouseleave", hideTT);
+	}
+	draw(); window.addEventListener("resize", draw);
+})();
+})();
+</script>
+</body>
+</html>
