@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Two Kinds of Superposition | Wenjie Sun</title>
-<meta name="description" content="Clean neurons and superposition-driven scaling are both true. Neural collapse explains why: one objective produces a Welch-bound packing in the signed residual stream and neuron ownership in rectified MLP layers.">
+<meta name="description" content="Clean neurons and superposition-driven scaling are both true. Neural collapse explains why: one optimization pressure produces a Welch-bound packing in the signed residual stream and neuron ownership in rectified MLP layers.">
 
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-HK5ZED8QD2"></script>
 <script>
@@ -108,13 +108,27 @@ details.methods p, details.methods li { font-size: 0.92rem; }
 .refs ol { padding-left: 1.6rem; }
 .refs ol li { list-style-type: decimal; margin-bottom: 0.5rem; line-height: 1.5; }
 .back { margin-top: 1rem; font-size: 0.9rem; }
+.f8grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.4rem 1.2rem; }
+.f8grid h4 { font-family: Georgia, serif; font-size: 0.92rem; margin: 0 0 0.05rem; color: #16181a; }
+.f8grid .ph { font-size: 0.76rem; color: var(--ink-3); margin-bottom: 0.2rem; min-height: 2.2em; }
+.tag { display: inline-block; font-size: 0.72rem; line-height: 1.5; padding: 0 0.5rem; border-radius: 999px; border: 1px solid; white-space: nowrap; }
+.tag.thm { color: #0d366b; border-color: #2a78d6; background: rgba(42,120,214,0.08); }
+.tag.real { color: #0b6b4a; border-color: #1baf7a; background: rgba(27,175,122,0.09); }
+.tag.toy { color: #8a3a12; border-color: #eb6834; background: rgba(235,104,52,0.08); }
+.tag.conj { color: var(--ink-2); border-color: var(--ink-3); border-style: dashed; }
+table.claims td:first-child { white-space: normal; color: var(--ink-1); }
+table.claims td:nth-child(2) { color: var(--ink-2); font-size: 0.86rem; }
+table.claims td:last-child { width: 8.5rem; font-size: 0.8rem; color: var(--ink-3); }
+ul.mind li { margin-bottom: 0.55rem; }
 @media (max-width: 1000px) { figure.fig { margin-left: 0; margin-right: 0; } }
+@media (max-width: 760px) { .f8grid { grid-template-columns: 1fr; } .f8grid .ph { min-height: 0; } }
 @media (max-width: 640px) {
 	.post-header h1 { font-size: 1.8rem; }
 	.panels { grid-template-columns: 1fr; }
 	figure.fig { padding: 0.9rem 0.8rem 0.7rem; }
 	table.cmp { font-size: 0.82rem; }
 	table.cmp td:first-child { white-space: normal; }
+	table.claims td:last-child { width: auto; }
 }
 </style>
 </head>
@@ -134,17 +148,18 @@ details.methods p, details.methods li { font-size: 0.92rem; }
 <header class="post-header">
 	<p class="section-label">Mechanistic Interpretability</p>
 	<h1>We Conflated Two Kinds of Superposition</h1>
-	<p class="dek">Neurons can be clean while the residual stream stays crowded. One neural-collapse objective explains both, and it explains why loss scales with width.</p>
-	<div class="byline">Wenjie Sun · November 30, 2026 · ~25 min read</div>
+	<p class="dek">Neurons can be clean while the residual stream stays crowded. One optimization pressure, the one behind neural collapse, explains both, and it explains why loss scales with width.</p>
+	<div class="byline">Wenjie Sun · November 30, 2026 · ~30 min read</div>
 </header>
 
 <div class="tldr">
 	<div class="label">TL;DR</div>
 	<ul>
 		<li>For six years, <em>superposition</em> has been doing two unrelated jobs: explaining why individual neurons look polysemantic, and explaining why loss falls with model width. This year's evidence that neurons are clean removes the first job. The second is untouched.</li>
-		<li>The second job rests on a theorem, not on neurons. Pack \(n\) feature directions into \(m\) dimensions and their mean squared overlap cannot fall below \(\approx 1/m\) (the Welch bound). The unembeddings of 18 open LLMs (512 to 5,120 dimensions) sit within 1.1–1.9× of this floor and follow it with slope ≈ −1.</li>
-		<li>Neural collapse connects the two. A single objective (collapse within a class, separate between classes) yields a simplex/Welch packing in the <em>signed</em>, rotation-invariant residual stream, and an <em>orthogonal frame</em> in a <em>rectified</em> neuron layer. Nonnegative vectors are orthogonal exactly when they share no active coordinates, so in a rectified layer maximal separation <em>is</em> neuron ownership.</li>
-		<li>The geometry shows up where it should. In the residual stream, overlap is spent on semantic relatives (WordNet siblings overlap 13–33× more than random pairs), and hierarchy appears as near-zero interference on parent readouts. In a toy model, class-aligned units appear only when the hidden layer is rectified <em>and</em> the targets have class structure.</li>
+		<li>The second job rests on a theorem, not on neurons. Pack \(n\) feature directions into \(m\) dimensions and their mean squared overlap cannot fall below \(\approx 1/m\) (the Welch bound). The unembeddings of 18 open LLMs (512 to 5,120 dimensions) sit within 1.2–1.8× of this floor and follow it with slope ≈ −1.</li>
+		<li>Neural collapse connects the two. It is the geometry that cross-entropy training converges to, and one optimization pressure (collapse within a class, separate between classes) yields a simplex/Welch packing in the <em>signed</em>, rotation-invariant residual stream, and an <em>orthogonal frame</em> in a <em>rectified</em> neuron layer. Nonnegative vectors are orthogonal exactly when they share no active coordinates, so in a rectified layer maximal separation <em>is</em> neuron ownership.</li>
+		<li>The geometry shows up where it should. In the residual stream, overlap is spent on semantic relatives (WordNet siblings overlap 13–33× more than random pairs), and hierarchy appears as near-zero interference on parent readouts. In a toy model, class-aligned units appear only when the hidden layer is rectified <em>and</em> the targets have class structure. In the MLP layers of ten Pythia and Qwen3 models, the same thing holds in every layer: read through the model's own units, a class's signal is 1.5–3× more concentrated than in random axes, unrelated classes share fewer units, and the units siblings share code their parent.</li>
+		<li>Section 8 lists every claim next to its evidence and its kind (theorem, real-model measurement, toy model, or conjecture); Section 9 lists the results that would change my mind.</li>
 	</ul>
 </div>
 
@@ -155,15 +170,16 @@ details.methods p, details.methods li { font-size: 0.92rem; }
 		<li><a href="#units-vs-populations">Units versus populations</a></li>
 		<li><a href="#evidence">What the new evidence actually measures</a></li>
 		<li><a href="#welch">The residual stream has a floor: from the Welch bound to 1/m</a></li>
-		<li><a href="#collapse">One objective, two geometries: neural collapse</a></li>
+		<li><a href="#collapse">One pressure, two geometries: neural collapse</a></li>
 		<li><a href="#picture">The full picture</a></li>
-		<li><a href="#scope">Scope</a></li>
+		<li><a href="#claims">Claims, evidence, and strength</a></li>
+		<li><a href="#mind">What would change my mind</a></li>
 	</ol>
 </nav>
 
 <!-- ============ FIGURE 1: interactive hero ============ -->
 <figure class="fig" id="fig1">
-	<div class="fig-title">Figure 1 · Same objective, two geometries</div>
+	<div class="fig-title">Figure 1 · Same pressure, two geometries</div>
 	<div class="fig-sub">Each <b>row</b> is a class (think "dog", "car", "pasta") and each <b>column</b> is one of 8 units. A cell's color shows how much that unit takes part in representing that class. Both panels start from random rows and follow the same rule: <em>make every pair of classes as different as possible.</em> The only difference: on the left a unit may take part negatively; on the right, as in a ReLU neuron, a unit is either off or positive.</div>
 	<div class="controls">
 		<label>Classes <input type="range" id="f1-k" min="3" max="14" step="1" value="6"> <b id="f1-kv">6</b></label>
@@ -236,8 +252,6 @@ details.methods p, details.methods li { font-size: 0.92rem; }
 
 <!-- ============ 4 ============ -->
 <h2 id="evidence">4. What the new evidence actually measures</h2>
-
-<p>All three key pieces of evidence from this year measure units. None of them touches populations. This is not a flaw in them; it is how they should be read.</p>
 
 <p><strong>Goodfire: recursive generalization.</strong> Cammarata's central example is a neuron that first detects "iy", then extends to "diy", then to "do it yourself", a phrase that does not contain "iy" at all. He calls this recursive generalization. A neuron branches into related directions one local step at a time, and the result looks messy only if you ignore the path. He also notes that generalization makes the opposite prediction from superposition: it groups similar things, whereas superposition groups unrelated things. On ConvNeXt, he finds that lower-capacity networks do not fold unrelated concepts into shared neurons. Instead, their neurons cover coarser concepts.<sup class="cite"><a href="#r1">[1]</a></sup></p>
 
@@ -314,7 +328,7 @@ $$L_{\text{interf}} \;\approx\; \kappa \sum_j p_j\Big(\frac{n}{m}-1\Big) \;=\; \
 <p>The derivation is rotation-invariant from start to finish. It says nothing about neurons, and it treats every overlap as harmful. In language, some overlap is <em>useful</em>: Jagr and Gretzky <em>should</em> overlap along hockey. Both gaps are closed by the same idea.</p>
 
 <!-- ============ 6 ============ -->
-<h2 id="collapse">6. One objective, two geometries: neural collapse</h2>
+<h2 id="collapse">6. One pressure, two geometries: neural collapse</h2>
 
 <p>"Shrink within-class differences, enlarge between-class differences" has a precise name in classification: <strong>neural collapse</strong>. Papyan, Han and Donoho found that late in training, deep classifiers converge to a rigid geometry:<sup class="cite"><a href="#r8">[8]</a></sup></p>
 <ul>
@@ -478,7 +492,7 @@ $$\big\langle \bar\ell_{\text{animal}},\; \bar\ell_{\text{mammal}} - \bar\ell_{\
 
 <p>Is this geometry real, or an artifact of high dimensions? Golechha et al. point out that after whitening, almost everything is almost orthogonal, so near-zero cosines alone prove little.<sup class="cite"><a href="#r20">[20]</a></sup> The fix is to measure interference against a baseline. We define the normalized parent interference</p>
 $$\kappa \;=\; \frac{\langle \bar\ell_p,\, \bar\ell_c - \bar\ell_p\rangle}{\langle \bar\ell_p, \bar\ell_p\rangle},$$
-<p>where \(\kappa = 0\) means the child reads exactly like its parent on the parent readout, and \(\kappa = -1\) means the child is invisible to it. We compare true parents with random classes at the same WordNet depth across 459 parent–child edges.</p>
+<p>where \(\kappa = 0\) means the child reads exactly like its parent on the parent readout, and \(\kappa = -1\) means the child is invisible to it. We compare true parents with random classes at the same WordNet depth across 459 parent–child edges, in the 14 Pythia and Qwen3 models (the two families whose tokenizers share the noun set).</p>
 
 <figure class="fig" id="fig6">
 	<div class="fig-title">Figure 6 · True parents read their children; random classes do not</div>
@@ -489,7 +503,7 @@ $$\kappa \;=\; \frac{\langle \bar\ell_p,\, \bar\ell_c - \bar\ell_p\rangle}{\lang
 	</div>
 	<div class="chart" id="f6"></div>
 	<figcaption>
-		<p class="mb-2"><b>True parents recognize their children; random classes do not.</b> A true parent keeps 55–78% of its signal on a child (κ from −0.22 to −0.45). An unrelated class keeps 1–21%. The long gray bar between the two dots is the hierarchy, and it appears in all 14 models, from 70M to 32B parameters.</p>
+		<p class="mb-2"><b>True parents recognize their children; random classes do not.</b> A true parent keeps 55–78% of its signal on a child (κ from −0.22 to −0.45). An unrelated class keeps 1–21%. The long gray bar between the two dots is the hierarchy, and it appears in all 14 Pythia and Qwen3 models, from 70M to 32B parameters.</p>
 		<p class="mb-0">This rules out the worry that the structure is an accident of high dimensions, where everything looks orthogonal: if it were, a random class would score just as well as the true parent. The filled dots are not exactly at 0. Some of what makes a mammal a mammal still registers on the animal readout, so the collapse is partial rather than perfect.</p>
 	</figcaption>
 </figure>
@@ -534,6 +548,42 @@ $$\kappa \;=\; \frac{\langle \bar\ell_p,\, \bar\ell_c - \bar\ell_p\rangle}{\lang
 	</figcaption>
 </figure>
 
+<p><strong>The test in real LLMs.</strong> The toy model shows that rectified collapse <em>can</em> produce class-aligned units. Whether real LLMs actually do it is the claim in this post that matters most, so we measured it directly in the MLP layers of six Pythia models (GELU units, 70M–2.8B) and four Qwen3 models (SwiGLU units, 0.6B–8B), using the same 6,674 nouns as Figure 4. For each noun we read the MLP hidden layer at the noun's token, averaged over 16 short sentence frames such as "I thought about the ___". For each of 441 WordNet classes with 10 to 400 member nouns, the class's <em>code</em> is the set of channels it pushes above their usual level, weighted by how far. A Pythia unit is one rectified channel. A Qwen3 unit is two, one per half-axis, as argued above. The observation in Section 6 now becomes a measurement: two nonnegative codes have cosine zero exactly when they use disjoint channels. As in the toy model, the null is the same layer read in a random orthonormal basis.</p>
+
+<p>Rectified collapse makes three predictions:</p>
+<ol>
+	<li><strong>Codes are concentrated.</strong> If classes own units, a class's signal sits on a few channels.</li>
+	<li><strong>Unrelated classes are disjoint.</strong> Their codes overlap less in the neuron basis than in a random basis, where any two dense codes overlap at about \(1/\pi \approx 0.32\).</li>
+	<li><strong>Shared units code the parent.</strong> When two sibling classes share top units, those units are also top units for the rest of the parent class.</li>
+</ol>
+
+<figure class="fig" id="fig8">
+	<div class="fig-title">Figure 8 · Real MLP layers: classes own units, and shared units belong to the parent</div>
+	<div class="fig-sub">Each <b>row</b> is one model; values are averaged over the middle half of its layers. The <b>filled dot</b> reads the layer through the model's own units. The <b>hollow dot</b> reads the <em>same</em> layer through a random set of axes. The gray bar between them is what the neuron basis adds. Hover a row for its values.</div>
+	<div class="legend">
+		<span><span class="sw" style="background:var(--s1)"></span>Pythia, own units</span>
+		<span><span class="sw" style="background:var(--s2)"></span>Qwen3, own units</span>
+		<span><span class="sw" style="background:#fff;border:2px solid var(--ink-3);width:11px;height:11px"></span>same layer, random axes</span>
+	</div>
+	<div class="f8grid">
+		<div><h4>1 · Concentrated</h4><div class="ph">Share of a class's signal in its top 1% of channels. Higher is more concentrated.</div><div class="chart" id="f8a"></div></div>
+		<div><h4>2 · Unrelated classes are disjoint</h4><div class="ph">How much the codes of two unrelated classes overlap. Lower is more disjoint.</div><div class="chart" id="f8b"></div></div>
+		<div><h4>3 · Shared units code the parent</h4><div class="ph">Of the top units two siblings share, the share that also code their parent. Chance is 1%.</div><div class="chart" id="f8c"></div></div>
+	</div>
+	<figcaption>
+		<p class="mb-2"><b>How to read it.</b> In each panel, the further the filled dot sits from the hollow one, the more the model's own units matter. If units were arbitrary, the two dots would coincide.</p>
+		<p class="mb-2"><b>All three predictions hold, in every model and in every layer we measured</b> (242 layers; the parent prediction holds in 240 of them). In Pythia, a class's top 1% of channels carries 34–43% of its signal, against 13–14% in random axes. Unrelated classes overlap half as much (0.12–0.16 against 0.31). Of the units two siblings share, 41–63% also code their parent, against 33–45% in random axes and 1% by chance.</p>
+		<p class="mb-0"><b>The stricter the rectifier, the cleaner the layer.</b> Qwen3's SwiGLU half-axes show the same three effects at a smaller size: 30–33% concentration against 20%, and unrelated overlap 19–23% below the random-axis value. Pythia's GELU units, which are close to true rectifiers, also become more disjoint as the model grows: unrelated overlap falls from 0.16 at 70M to 0.12 at 2.8B.</p>
+	</figcaption>
+</figure>
+
+<p>The orthogonal frame is approached, not reached. Unrelated codes still overlap at 0.12–0.20, while the noise ceiling (a class compared with itself, from two disjoint halves of its nouns) is about 0.5. Real MLP layers travel a long way from a random basis toward disjoint supports. How far they get depends on how strictly the units are rectified, which is the ordering the sign-constraint argument predicts. Note also that random axes already give the parent a large share (26–45%, against 1% by chance). That share comes from the representation itself: hierarchy is in the geometry before any basis is chosen, as Figure 6 showed. The neuron basis adds to it, lining up the tree with individual units.</p>
+
+<details class="methods">
+	<summary>Measurement details</summary>
+	<p>Words: the 6,674 nouns that are single tokens in both tokenizers, each placed at the end of 16 short frames, with activations averaged over frames. We read the input to the MLP's down-projection at the noun token, at every layer. Channels: Pythia uses \(\max(x,0)\) per unit; Qwen3 uses \([\max(x,0), \max(-x,0)]\) per unit. Each channel is standardized over all nouns. A class code is \(s_c = \max(\bar z_c, 0)\), the positive part of the class's mean standardized activation. Classes are the 441 WordNet nodes with 10–400 member nouns. Pairs are used only if their noun sets are disjoint: 85,198 unrelated pairs (lowest common ancestor at WordNet depth ≤ 2) and 803 sibling pairs (the same nearest parent class). Overlap is the cosine between codes, <em>cross-fitted</em>: each class's nouns are split in half once, and one class's first-half code is compared with the other class's second-half code, so sampling noise never correlates. Concentration uses full-class codes. Parent share uses each sibling pair's shared top-1% channels and the top-1% channels of the parent's remaining nouns (795 pairs with at least 10 such nouns). The null applies a random orthogonal matrix (QR of a Gaussian, one per layer) to the MLP vector before forming channels (for Pythia, to the rectified vector), then runs the identical pipeline. Code: <code>exp5_mlp/mlp_units.py</code>.</p>
+</details>
+
 <!-- ============ 7 ============ -->
 <h2 id="picture">7. The full picture</h2>
 
@@ -545,7 +595,7 @@ $$\kappa \;=\; \frac{\langle \bar\ell_p,\, \bar\ell_c - \bar\ell_p\rangle}{\lang
 		<tr><td>What collapse yields</td><td>Local simplices inside a global Welch packing</td><td>Orthogonal frame, i.e. disjoint supports</td></tr>
 		<tr><td>Where overlap goes</td><td>To semantic relatives; the rest sits at \(\approx 1/m\)</td><td>Up the tree: shared units code parents</td></tr>
 		<tr><td>What you observe</td><td>Population superposition; \(1/m\) scaling</td><td>Monosemantic neurons; recursive generalization</td></tr>
-		<tr><td>Evidence</td><td>Figures 2, 4, 6</td><td>Figures 1, 7; Goodfire and Anthropic audits</td></tr>
+		<tr><td>Evidence</td><td>Figures 2, 4, 6</td><td>Figures 1, 7, 8; Goodfire and Anthropic audits</td></tr>
 	</tbody>
 </table>
 
@@ -554,11 +604,41 @@ $$\kappa \;=\; \frac{\langle \bar\ell_p,\, \bar\ell_c - \bar\ell_p\rangle}{\lang
 <p>For interpretability, this is good news with a clear division of labor. Neurons can be read directly; they are the rectified face of a collapse geometry, and their clean semantics is a structural consequence of training, not luck. The residual stream cannot be read coordinate by coordinate, and never could. It needs tools for population geometry: overlap budgets, hierarchical decompositions, and readout-relative measures like κ. Sparse dictionaries remain the natural instrument there. Their job is to recover a signed Welch packing, not to rescue polysemantic neurons.</p>
 
 <!-- ============ 8 ============ -->
-<h2 id="scope">8. Scope</h2>
-<ul>
-	<li>The neuron-level side relies on the Goodfire and Anthropic Fellows measurements. Whether the orthogonal-frame structure can be read off LLM MLP layers directly, by measuring support overlap between concept classes, is the natural next experiment.</li>
-	<li>Section 5 is exact as geometry. Its translation into loss follows Liu et al.'s analysis.</li>
-	<li>Attention heads are not discussed here. They may use superposition in entirely different ways.</li>
+<h2 id="claims">8. Claims, evidence, and strength</h2>
+
+<p>A unifying story is only as strong as its weakest link, so here is every claim in this post next to what supports it. <span class="tag thm">Theorem</span> means it follows mathematically. <span class="tag real">Real models</span> means we measured it in open LLMs. <span class="tag toy">Toy model</span> means it holds in a controlled small network. <span class="tag conj">Conjecture</span> means it is an interpretation that fits the evidence but has not been tested directly.</p>
+
+<table class="cmp claims">
+	<thead><tr><th>Claim</th><th>Evidence</th><th>Kind</th></tr></thead>
+	<tbody>
+		<tr><td>Unit-level polysemanticity and population-level superposition are different quantities; only the second is rotation-invariant.</td><td>§3</td><td><span class="tag thm">Theorem</span></td></tr>
+		<tr><td>\(n &gt; m\) unit vectors have mean squared overlap \(\ge (n-m)/(m(n-1)) \approx 1/m\); at the floor, every feature leaks the same amount.</td><td>§5, steps 1–4; Welch [12], Benedetto–Fickus [13]</td><td><span class="tag thm">Theorem</span></td></tr>
+		<tr><td>At the floor, interference loss scales as \(1/m\) whatever the feature-frequency distribution.</td><td>§5, step 5; Liu et al. [6]</td><td><span class="tag thm">Theorem</span> (in the toy readout)</td></tr>
+		<tr><td>Trained unembeddings sit at 1.2–1.8× the Welch floor and track it with slope ≈ −1.</td><td>Figure 2 · 18 models, 3 families</td><td><span class="tag real">Real models</span></td></tr>
+		<tr><td>The overlap budget goes to semantic relatives; unrelated pairs sit near the floor.</td><td>Figure 4 · 14 models</td><td><span class="tag real">Real models</span></td></tr>
+		<tr><td>Hierarchy shows up as near-zero interference on the parent readout, far above a random-class baseline.</td><td>Figure 6 · 14 models</td><td><span class="tag real">Real models</span></td></tr>
+		<tr><td>Under nonnegativity, maximal separation is an orthogonal frame, i.e. disjoint supports.</td><td>§6 observation; Tirer–Bruna [11], Dang et al. [19]; Figures 1, 3</td><td><span class="tag thm">Theorem</span> (unconstrained features)</td></tr>
+		<tr><td>Class-aligned units need both rectification and class structure.</td><td>Figure 7</td><td><span class="tag toy">Toy model</span></td></tr>
+		<tr><td>In LLM MLP layers, class codes concentrate on few units, unrelated classes share fewer units than in a random basis, and units shared by siblings belong to their parent.</td><td>Figure 8 · 10 models, every layer</td><td><span class="tag real">Real models</span></td></tr>
+		<tr><td>The more strictly a unit is rectified, the closer its layer gets to the orthogonal frame.</td><td>Figure 8 (GELU vs. SwiGLU)</td><td><span class="tag conj">Conjecture</span> (two families)</td></tr>
+		<tr><td>The Type 1 / 2 / 3 anatomy of the Anthropic audit follows from rectified collapse.</td><td>§6.2; audit numbers from [2]</td><td><span class="tag conj">Conjecture</span></td></tr>
+		<tr><td>Recursive generalization is unit sharing that moves up the tree.</td><td>Figure 1 (simulation); Figure 8 (parent share)</td><td><span class="tag conj">Conjecture</span></td></tr>
+		<tr><td>One optimization pressure, the one behind neural collapse, produces both the residual-stream packing and neuron ownership.</td><td>The whole post</td><td><span class="tag conj">Conjecture</span></td></tr>
+	</tbody>
+</table>
+
+<!-- ============ 9 ============ -->
+<h2 id="mind">9. What would change my mind</h2>
+
+<p>Each of these results would break a specific link in the argument. All of them can be checked with public models.</p>
+<ul class="mind">
+	<li><strong>The floor drifts.</strong> If larger or differently trained models sat well above the Welch floor after outlier removal (say, more than 3×), or their slope against width moved far from −1, the link from geometry to the \(1/m\) law would break, whatever the toy theory says.</li>
+	<li><strong>Relatives stop getting the budget.</strong> If the sibling bonus in Figure 4 shrank toward 1× with scale, overlap would not be allocated by meaning, and the cost-function account in §6.1 would be wrong.</li>
+	<li><strong>Random classes read children as well as parents do.</strong> If random-class κ matched true-parent κ in some family, the hierarchy result would be a high-dimensional artifact.</li>
+	<li><strong>The neuron basis stops being special.</strong> If a model with rectified MLPs showed class codes no more concentrated, and unrelated classes no more disjoint, than a random rotation of the same layer, rectified collapse would not be at work there. Figure 8 is the test to rerun on any new model.</li>
+	<li><strong>Linear units align anyway.</strong> If networks with linear or otherwise non-rectifying hidden layers developed as many class-aligned units as ReLU networks, the sign constraint would not be the cause.</li>
+	<li><strong>Type 3 is common somewhere.</strong> If a careful audit of a rectified MLP found same-sign writes of unrelated concepts in more than a few percent of directions, "apart means disjoint" would fail for that model.</li>
+	<li><strong>The weak tail carries unrelated concepts.</strong> This is Gao's objection.<sup class="cite"><a href="#r3">[3]</a></sup> Figure 8 averages activations, so it weights strong responses most. If weak activations systematically carried unrelated concepts that matter for loss, neuron-level cleanliness would be a top-activation artifact, and the rectified half of this account would need restating.</li>
 </ul>
 
 <!-- ============ refs ============ -->
@@ -909,6 +989,47 @@ const fmtE = v => { const e = Math.floor(Math.log10(v)); return (v / Math.pow(10
 			.attr("fill", o => o.d.c).attr("stroke", C.surf).attr("stroke-width", 1.5)
 			.on("mousemove", (ev, o) => showTT(ev, `<b>${o.d.k}</b><br><span class="k">m</span> ${ms[o.i]}<br><span class="k">aligned units</span> ${o.v.toFixed(1)}%<br><span class="k">null</span> ${o.n.toFixed(1)}%`))
 			.on("mouseleave", hideTT);
+	}
+	draw(); window.addEventListener("resize", draw);
+})();
+/* ---------------- Figure 8: MLP units in real LLMs ---------------- */
+(function fig8() {
+	const R = [{"n":"Pythia-70M","s":"70M","fam":"Pythia","L":6,"conc":[0.339,0.134],"unrel":[0.161,0.314],"par":[0.629,0.446]},{"n":"Pythia-160M","s":"160M","fam":"Pythia","L":12,"conc":[0.377,0.137],"unrel":[0.143,0.313],"par":[0.54,0.416]},{"n":"Pythia-410M","s":"410M","fam":"Pythia","L":24,"conc":[0.397,0.139],"unrel":[0.13,0.312],"par":[0.472,0.383]},{"n":"Pythia-1B","s":"1B","fam":"Pythia","L":16,"conc":[0.427,0.14],"unrel":[0.121,0.313],"par":[0.473,0.342]},{"n":"Pythia-1.4B","s":"1.4B","fam":"Pythia","L":24,"conc":[0.42,0.14],"unrel":[0.121,0.312],"par":[0.455,0.353]},{"n":"Pythia-2.8B","s":"2.8B","fam":"Pythia","L":32,"conc":[0.421,0.14],"unrel":[0.118,0.312],"par":[0.414,0.333]},{"n":"Qwen3-0.6B","s":"0.6B","fam":"Qwen3","L":28,"conc":[0.301,0.202],"unrel":[0.195,0.24],"par":[0.502,0.334]},{"n":"Qwen3-1.7B","s":"1.7B","fam":"Qwen3","L":28,"conc":[0.332,0.201],"unrel":[0.186,0.243],"par":[0.492,0.31]},{"n":"Qwen3-4B","s":"4B","fam":"Qwen3","L":36,"conc":[0.3,0.197],"unrel":[0.201,0.248],"par":[0.459,0.267]},{"n":"Qwen3-8B","s":"8B","fam":"Qwen3","L":36,"conc":[0.309,0.195],"unrel":[0.199,0.25],"par":[0.464,0.261]}];
+	const P = [
+		{ id: "f8a", key: "conc", dom: [0, 0.5], ticks: [0, 0.1, 0.2, 0.3, 0.4, 0.5], f: d3.format(".0%"), lab: "signal in top 1%" },
+		{ id: "f8b", key: "unrel", dom: [0, 0.35], ticks: [0, 0.1, 0.2, 0.3], f: d3.format(".2f"), lab: "overlap (cosine)" },
+		{ id: "f8c", key: "par", dom: [0, 0.7], ticks: [0, 0.2, 0.4, 0.6], f: d3.format(".0%"), lab: "share coding the parent" }
+	];
+	const nP = R.filter(d => d.fam === "Pythia").length;
+	function draw() {
+		P.forEach(pp => {
+			const el = document.getElementById(pp.id);
+			const W = Math.max(220, el.getBoundingClientRect().width), rowH = 19, gap = 16;
+			const mg = { t: 16, r: 12, b: 30, l: 52 };
+			const H = mg.t + mg.b + rowH * R.length + gap;
+			const svg = d3.select(el).selectAll("svg").data([0]).join("svg").attr("viewBox", `0 0 ${W} ${H}`);
+			const x = d3.scaleLinear().domain(pp.dom).range([mg.l, W - mg.r]);
+			const yOf = i => mg.t + i * rowH + (i >= nP ? gap : 0) + rowH / 2;
+			svg.selectAll("g.gx").data([0]).join("g").attr("class", "gridline gx").attr("transform", `translate(0,${H - mg.b})`)
+				.call(d3.axisBottom(x).tickValues(pp.ticks).tickSize(-(H - mg.t - mg.b)).tickFormat(""));
+			svg.selectAll("g.ax").data([0]).join("g").attr("class", "axis ax").attr("transform", `translate(0,${H - mg.b})`)
+				.call(d3.axisBottom(x).tickValues(pp.ticks).tickFormat(pp.f).tickSizeOuter(0));
+			svg.selectAll("text.fam").data([["Pythia (GELU)", 0, C.s1], ["Qwen3 (SwiGLU)", nP, C.s2]]).join("text").attr("class", "fam")
+				.attr("x", mg.l).attr("y", d => yOf(d[1]) - rowH / 2 - 3 + (d[1] ? -gap / 2 + 6 : 0)).attr("font-size", 10).attr("fill", d => d[2]).attr("font-weight", 600).text(d => d[0]);
+			const g = svg.selectAll("g.row").data(R).join(enter => {
+				const r = enter.append("g").attr("class", "row");
+				r.append("text").attr("class", "lab"); r.append("line").attr("class", "bar");
+				r.append("circle").attr("class", "q"); r.append("circle").attr("class", "r"); r.append("rect").attr("class", "hit");
+				return r;
+			}).attr("transform", (d, i) => `translate(0,${yOf(i)})`);
+			g.select("text.lab").attr("x", mg.l - 8).attr("y", 4).attr("text-anchor", "end").attr("font-size", 10.5).attr("fill", C.ink2).text(d => d.s);
+			g.select("line.bar").attr("x1", d => x(d[pp.key][1])).attr("x2", d => x(d[pp.key][0])).attr("stroke", C.axis).attr("stroke-width", 3).attr("stroke-linecap", "round");
+			g.select("circle.q").attr("cx", d => x(d[pp.key][1])).attr("r", 4.5).attr("fill", "#fff").attr("stroke", C.ink3).attr("stroke-width", 2);
+			g.select("circle.r").attr("cx", d => x(d[pp.key][0])).attr("r", 5.5).attr("fill", d => d.fam === "Pythia" ? C.s1 : C.s2).attr("stroke", C.surf).attr("stroke-width", 1.5);
+			g.select("rect.hit").attr("x", 0).attr("y", -rowH / 2).attr("width", W).attr("height", rowH).attr("fill", "transparent")
+				.on("mousemove", (ev, d) => showTT(ev, `<b>${d.n}</b> · ${d.L} layers<br><span class="k">${pp.lab}</span><br>neuron basis ${pp.f(d[pp.key][0])}<br>random basis ${pp.f(d[pp.key][1])}`))
+				.on("mouseleave", hideTT);
+		});
 	}
 	draw(); window.addEventListener("resize", draw);
 })();
