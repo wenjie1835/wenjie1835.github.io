@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Two Kinds of Superposition | Wenjie Sun</title>
-<meta name="description" content="Clean neurons and superposition-driven scaling are both true. Neural collapse explains why: one optimization pressure produces a Welch-bound packing in the signed residual stream and neuron ownership in rectified MLP layers.">
+<title>Clean Neurons, Crowded Residual Streams | Wenjie Sun</title>
+<meta name="description" content="How neural collapse makes neurons monosemantic and residual streams superposed. Clean neurons and superposition-driven scaling are both true. Neural collapse explains why: one optimization pressure produces a Welch-bound packing in the signed residual stream and neuron ownership in rectified MLP layers.">
 
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-HK5ZED8QD2"></script>
 <script>
@@ -120,6 +120,9 @@ table.claims td:first-child { white-space: normal; color: var(--ink-1); }
 table.claims td:nth-child(2) { color: var(--ink-2); font-size: 0.86rem; }
 table.claims td:last-child { width: 8.5rem; font-size: 0.8rem; color: var(--ink-3); }
 ul.mind li { margin-bottom: 0.55rem; }
+.cite-box { position: relative; margin: 1rem 0 1.6rem; }
+.cite-box pre { background: var(--surface); border: 1px solid var(--rule); border-radius: 4px; padding: 0.9rem 1rem; font-size: 0.8rem; line-height: 1.5; white-space: pre-wrap; word-break: break-word; margin: 0; color: var(--ink-1); }
+.cite-box .btn-mini { position: absolute; top: 0.5rem; right: 0.5rem; background: #fff; }
 @media (max-width: 1000px) { figure.fig { margin-left: 0; margin-right: 0; } }
 @media (max-width: 760px) { .f8grid { grid-template-columns: 1fr; } .f8grid .ph { min-height: 0; } }
 @media (max-width: 640px) {
@@ -147,8 +150,8 @@ ul.mind li { margin-bottom: 0.55rem; }
 
 <header class="post-header">
 	<p class="section-label">Mechanistic Interpretability</p>
-	<h1>We Conflated Two Kinds of Superposition</h1>
-	<p class="dek">Neurons can be clean while the residual stream stays crowded. One optimization pressure, the one behind neural collapse, explains both, and it explains why loss scales with width.</p>
+	<h1>Clean Neurons, Crowded Residual Streams</h1>
+	<p class="dek">How neural collapse makes neurons monosemantic and residual streams superposed</p>
 	<div class="byline">Wenjie Sun · November 30, 2026 · ~30 min read</div>
 </header>
 
@@ -174,6 +177,7 @@ ul.mind li { margin-bottom: 0.55rem; }
 		<li><a href="#picture">The full picture</a></li>
 		<li><a href="#claims">Claims, evidence, and strength</a></li>
 		<li><a href="#mind">What would change my mind</a></li>
+		<li><a href="#cite">Citation</a></li>
 	</ol>
 </nav>
 
@@ -641,6 +645,23 @@ $$\kappa \;=\; \frac{\langle \bar\ell_p,\, \bar\ell_c - \bar\ell_p\rangle}{\lang
 	<li><strong>The weak tail carries unrelated concepts.</strong> This is Gao's objection.<sup class="cite"><a href="#r3">[3]</a></sup> Figure 8 averages activations, so it weights strong responses most. If weak activations systematically carried unrelated concepts that matter for loss, neuron-level cleanliness would be a top-activation artifact, and the rectified half of this account would need restating.</li>
 </ul>
 
+<!-- ============ citation ============ -->
+<h2 id="cite">Citation</h2>
+
+<p>If you find this post useful, please cite it as:</p>
+<p class="mb-2">Wenjie Sun. <em>Clean Neurons, Crowded Residual Streams: How Neural Collapse Makes Neurons Monosemantic and Residual Streams Superposed.</em> Blog post, November 2026. <a href="https://wenjie1835.com/posts/two-superpositions.html">https://wenjie1835.com/posts/two-superpositions.html</a></p>
+<div class="cite-box">
+<button class="btn-mini" id="bib-copy" type="button">Copy</button>
+<pre id="bib">@misc{sun2026cleanneurons,
+  author       = {Sun, Wenjie},
+  title        = {Clean Neurons, Crowded Residual Streams: How Neural Collapse Makes Neurons Monosemantic and Residual Streams Superposed},
+  year         = {2026},
+  month        = nov,
+  howpublished = {\url{https://wenjie1835.com/posts/two-superpositions.html}},
+  note         = {Blog post}
+}</pre>
+</div>
+
 <!-- ============ refs ============ -->
 <h2 id="refs">References</h2>
 <div class="refs">
@@ -1034,6 +1055,13 @@ const fmtE = v => { const e = Math.floor(Math.log10(v)); return (v / Math.pow(10
 	draw(); window.addEventListener("resize", draw);
 })();
 })();
+</script>
+<script>
+document.getElementById("bib-copy").addEventListener("click", function () {
+	const b = this, t = document.getElementById("bib").textContent;
+	const done = () => { b.textContent = "Copied"; setTimeout(() => { b.textContent = "Copy"; }, 1500); };
+	if (navigator.clipboard) navigator.clipboard.writeText(t).then(done, () => {}); 
+});
 </script>
 </body>
 </html>
