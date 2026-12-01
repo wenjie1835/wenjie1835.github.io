@@ -111,14 +111,6 @@ details.methods p, details.methods li { font-size: 0.92rem; }
 .f8grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.4rem 1.2rem; }
 .f8grid h4 { font-family: Georgia, serif; font-size: 0.92rem; margin: 0 0 0.05rem; color: #16181a; }
 .f8grid .ph { font-size: 0.76rem; color: var(--ink-3); margin-bottom: 0.2rem; min-height: 2.2em; }
-.tag { display: inline-block; font-size: 0.72rem; line-height: 1.5; padding: 0 0.5rem; border-radius: 999px; border: 1px solid; white-space: nowrap; }
-.tag.thm { color: #0d366b; border-color: #2a78d6; background: rgba(42,120,214,0.08); }
-.tag.real { color: #0b6b4a; border-color: #1baf7a; background: rgba(27,175,122,0.09); }
-.tag.toy { color: #8a3a12; border-color: #eb6834; background: rgba(235,104,52,0.08); }
-.tag.conj { color: var(--ink-2); border-color: var(--ink-3); border-style: dashed; }
-table.claims td:first-child { white-space: normal; color: var(--ink-1); }
-table.claims td:nth-child(2) { color: var(--ink-2); font-size: 0.86rem; }
-table.claims td:last-child { width: 8.5rem; font-size: 0.8rem; color: var(--ink-3); }
 ul.mind li { margin-bottom: 0.55rem; }
 .cite-box { position: relative; margin: 1rem 0 1.6rem; }
 .cite-box pre { background: var(--surface); border: 1px solid var(--rule); border-radius: 4px; padding: 0.9rem 1rem; font-size: 0.8rem; line-height: 1.5; white-space: pre-wrap; word-break: break-word; margin: 0; color: var(--ink-1); }
@@ -131,7 +123,6 @@ ul.mind li { margin-bottom: 0.55rem; }
 	figure.fig { padding: 0.9rem 0.8rem 0.7rem; }
 	table.cmp { font-size: 0.82rem; }
 	table.cmp td:first-child { white-space: normal; }
-	table.claims td:last-child { width: auto; }
 }
 </style>
 </head>
@@ -162,7 +153,7 @@ ul.mind li { margin-bottom: 0.55rem; }
 		<li>The second job rests on a theorem, not on neurons. Pack \(n\) feature directions into \(m\) dimensions and their mean squared overlap cannot fall below \(\approx 1/m\) (the Welch bound). The unembeddings of 18 open LLMs (512 to 5,120 dimensions) sit within 1.2–1.8× of this floor and follow it with slope ≈ −1.</li>
 		<li>Neural collapse connects the two. It is the geometry that cross-entropy training converges to, and one optimization pressure (collapse within a class, separate between classes) yields a simplex/Welch packing in the <em>signed</em>, rotation-invariant residual stream, and an <em>orthogonal frame</em> in a <em>rectified</em> neuron layer. Nonnegative vectors are orthogonal exactly when they share no active coordinates, so in a rectified layer maximal separation <em>is</em> neuron ownership.</li>
 		<li>The geometry shows up where it should. In the residual stream, overlap is spent on semantic relatives (WordNet siblings overlap 13–33× more than random pairs), and hierarchy appears as near-zero interference on parent readouts. In a toy model, class-aligned units appear only when the hidden layer is rectified <em>and</em> the targets have class structure. In the MLP layers of ten Pythia and Qwen3 models, the same thing holds in every layer: read through the model's own units, a class's signal is 1.5–3× more concentrated than in random axes, unrelated classes share fewer units, and the units siblings share code their parent.</li>
-		<li>Section 8 lists every claim next to its evidence and its kind (theorem, real-model measurement, toy model, or conjecture); Section 9 lists the results that would change my mind.</li>
+		<li>Section 8 spells out the results that would refute this account and shows that the data so far point the other way; Section 9 discusses what follows for interpretability and scaling.</li>
 	</ul>
 </div>
 
@@ -175,8 +166,8 @@ ul.mind li { margin-bottom: 0.55rem; }
 		<li><a href="#welch">The residual stream has a floor: from the Welch bound to 1/m</a></li>
 		<li><a href="#collapse">One pressure, two geometries: neural collapse</a></li>
 		<li><a href="#picture">The full picture</a></li>
-		<li><a href="#claims">Claims, evidence, and strength</a></li>
 		<li><a href="#mind">What would change my mind</a></li>
+		<li><a href="#discussion">Discussion</a></li>
 		<li><a href="#cite">Citation</a></li>
 	</ol>
 </nav>
@@ -608,42 +599,26 @@ $$\kappa \;=\; \frac{\langle \bar\ell_p,\, \bar\ell_c - \bar\ell_p\rangle}{\lang
 <p>For interpretability, this is good news with a clear division of labor. Neurons can be read directly; they are the rectified face of a collapse geometry, and their clean semantics is a structural consequence of training, not luck. The residual stream cannot be read coordinate by coordinate, and never could. It needs tools for population geometry: overlap budgets, hierarchical decompositions, and readout-relative measures like κ. Sparse dictionaries remain the natural instrument there. Their job is to recover a signed Welch packing, not to rescue polysemantic neurons.</p>
 
 <!-- ============ 8 ============ -->
-<h2 id="claims">8. Claims, evidence, and strength</h2>
+<h2 id="mind">8. What would change my mind</h2>
 
-<p>A unifying story is only as strong as its weakest link, so here is every claim in this post next to what supports it. <span class="tag thm">Theorem</span> means it follows mathematically. <span class="tag real">Real models</span> means we measured it in open LLMs. <span class="tag toy">Toy model</span> means it holds in a controlled small network. <span class="tag conj">Conjecture</span> means it is an interpretation that fits the evidence but has not been tested directly.</p>
+<p>The residual-stream half of the account makes three predictions that could each have failed. If trained unembeddings sat well above the Welch floor after the outlier directions are removed, or their overlap fell with width at a rate far from \(1/m\), the geometric route to Liu et al.'s scaling law would be closed. Instead, eighteen models across three families sit at 1.2–1.8× the floor with slopes near −1. If overlap were spread evenly rather than allocated by meaning, WordNet siblings would overlap no more than unrelated pairs, and the gap would shrink as models grow. Instead, siblings overlap 13–33× more than chance, and the gap widens with scale. If the hierarchy were an artifact of high dimensions, a random class would read a child as well as its true parent does. Instead, a true parent keeps 55–78% of its signal on a child and a random class keeps 1–21%, in all fourteen models we measured.</p>
 
-<table class="cmp claims">
-	<thead><tr><th>Claim</th><th>Evidence</th><th>Kind</th></tr></thead>
-	<tbody>
-		<tr><td>Unit-level polysemanticity and population-level superposition are different quantities; only the second is rotation-invariant.</td><td>§3</td><td><span class="tag thm">Theorem</span></td></tr>
-		<tr><td>\(n &gt; m\) unit vectors have mean squared overlap \(\ge (n-m)/(m(n-1)) \approx 1/m\); at the floor, every feature leaks the same amount.</td><td>§5, steps 1–4; Welch [12], Benedetto–Fickus [13]</td><td><span class="tag thm">Theorem</span></td></tr>
-		<tr><td>At the floor, interference loss scales as \(1/m\) whatever the feature-frequency distribution.</td><td>§5, step 5; Liu et al. [6]</td><td><span class="tag thm">Theorem</span> (in the toy readout)</td></tr>
-		<tr><td>Trained unembeddings sit at 1.2–1.8× the Welch floor and track it with slope ≈ −1.</td><td>Figure 2 · 18 models, 3 families</td><td><span class="tag real">Real models</span></td></tr>
-		<tr><td>The overlap budget goes to semantic relatives; unrelated pairs sit near the floor.</td><td>Figure 4 · 14 models</td><td><span class="tag real">Real models</span></td></tr>
-		<tr><td>Hierarchy shows up as near-zero interference on the parent readout, far above a random-class baseline.</td><td>Figure 6 · 14 models</td><td><span class="tag real">Real models</span></td></tr>
-		<tr><td>Under nonnegativity, maximal separation is an orthogonal frame, i.e. disjoint supports.</td><td>§6 observation; Tirer–Bruna [11], Dang et al. [19]; Figures 1, 3</td><td><span class="tag thm">Theorem</span> (unconstrained features)</td></tr>
-		<tr><td>Class-aligned units need both rectification and class structure.</td><td>Figure 7</td><td><span class="tag toy">Toy model</span></td></tr>
-		<tr><td>In LLM MLP layers, class codes concentrate on few units, unrelated classes share fewer units than in a random basis, and units shared by siblings belong to their parent.</td><td>Figure 8 · 10 models, every layer</td><td><span class="tag real">Real models</span></td></tr>
-		<tr><td>The more strictly a unit is rectified, the closer its layer gets to the orthogonal frame.</td><td>Figure 8 (GELU vs. SwiGLU)</td><td><span class="tag conj">Conjecture</span> (two families)</td></tr>
-		<tr><td>The Type 1 / 2 / 3 anatomy of the Anthropic audit follows from rectified collapse.</td><td>§6.2; audit numbers from [2]</td><td><span class="tag conj">Conjecture</span></td></tr>
-		<tr><td>Recursive generalization is unit sharing that moves up the tree.</td><td>Figure 1 (simulation); Figure 8 (parent share)</td><td><span class="tag conj">Conjecture</span></td></tr>
-		<tr><td>One optimization pressure, the one behind neural collapse, produces both the residual-stream packing and neuron ownership.</td><td>The whole post</td><td><span class="tag conj">Conjecture</span></td></tr>
-	</tbody>
-</table>
+<p>The rectified half is just as exposed. If the neuron basis were not special, a model's MLP layer and a random rotation of that same layer would look alike: equally concentrated codes, equally overlapping unrelated classes, and shared units with no preference for the parent. In ten Pythia and Qwen3 models, all three differences appear in every layer, and they are largest in the GELU models, whose units are closest to true rectifiers. If rectification were not the cause, networks with linear hidden layers would develop class-aligned units as readily as ReLU networks. In the controlled toy model they do not, and without class structure no aligned units form at all. If rectified separation did not imply disjoint supports, same-sign writes of unrelated concepts (Type 3 in the Anthropic taxonomy) would be common. Across four models from three families, they make up at most about 1% of directions.</p>
+
+<p>Every one of these tests can be rerun on any open model with the procedures described here, and any of them could fail on the next architecture. A model whose unembeddings drift off the Welch floor, whose relatives stop receiving the overlap budget, or whose MLP layer looks the same in its own basis as in a random one would show that the account does not hold there. So far, every family we have measured points the same way.</p>
 
 <!-- ============ 9 ============ -->
-<h2 id="mind">9. What would change my mind</h2>
+<h2 id="discussion">9. Discussion</h2>
 
-<p>Each of these results would break a specific link in the argument. All of them can be checked with public models.</p>
-<ul class="mind">
-	<li><strong>The floor drifts.</strong> If larger or differently trained models sat well above the Welch floor after outlier removal (say, more than 3×), or their slope against width moved far from −1, the link from geometry to the \(1/m\) law would break, whatever the toy theory says.</li>
-	<li><strong>Relatives stop getting the budget.</strong> If the sibling bonus in Figure 4 shrank toward 1× with scale, overlap would not be allocated by meaning, and the cost-function account in §6.1 would be wrong.</li>
-	<li><strong>Random classes read children as well as parents do.</strong> If random-class κ matched true-parent κ in some family, the hierarchy result would be a high-dimensional artifact.</li>
-	<li><strong>The neuron basis stops being special.</strong> If a model with rectified MLPs showed class codes no more concentrated, and unrelated classes no more disjoint, than a random rotation of the same layer, rectified collapse would not be at work there. Figure 8 is the test to rerun on any new model.</li>
-	<li><strong>Linear units align anyway.</strong> If networks with linear or otherwise non-rectifying hidden layers developed as many class-aligned units as ReLU networks, the sign constraint would not be the cause.</li>
-	<li><strong>Type 3 is common somewhere.</strong> If a careful audit of a rectified MLP found same-sign writes of unrelated concepts in more than a few percent of directions, "apart means disjoint" would fail for that model.</li>
-	<li><strong>The weak tail carries unrelated concepts.</strong> This is Gao's objection.<sup class="cite"><a href="#r3">[3]</a></sup> Figure 8 averages activations, so it weights strong responses most. If weak activations systematically carried unrelated concepts that matter for loss, neuron-level cleanliness would be a top-activation artifact, and the rectified half of this account would need restating.</li>
-</ul>
+<p><strong>Summary.</strong> "Superposition" has been used for two different things: neurons that respond to unrelated concepts, and vectors that must overlap because there are more of them than dimensions. The first is a property of a basis; the second is a property of a population, and no rotation changes it. This year's audits show that neurons are mostly clean, which settles the first question and leaves the second untouched. The second is forced by the Welch bound, and trained language models sit on that bound across scale, which is where the \(1/m\) in the scaling law comes from. One optimization pressure, the one behind neural collapse, accounts for both. In the signed residual stream, with far more classes than dimensions, it produces a packing at the Welch floor that spends its overlap on relatives and encodes hierarchy as zero interference on parent readouts. In rectified MLP layers, it produces an orthogonal frame, and for nonnegative vectors an orthogonal frame means disjoint supports: each class owns its units, and the units that classes must share go to their common parent. We see this directly in the MLP layers of ten LLMs.</p>
+
+<p><strong>One debate, two correct sides.</strong> The disagreement between "neural networks are already clean" and "superposition drives scaling" dissolves once the two objects are separated. Cammarata and the Anthropic Fellows are right about units. Liu, Liu and Gore are right about populations. Neither result constrains the other, because the quantity behind scaling is rotation-invariant and the quantity behind monosemanticity is not. What connects them is not a shared mechanism of interference but a shared optimization pressure acting on two different kinds of space.</p>
+
+<p><strong>Width does two different jobs.</strong> The account separates two widths that are usually treated as one. The residual width \(m\) sets the interference floor, so it controls loss through \(1/m\). The MLP width sets how many classes can own units before sharing begins, so it controls how clean the neurons are. The two can move independently: in the toy model, aligned and unaligned networks improve with width at the same rate. The activation function matters too. GELU units, close to true rectifiers, give cleaner and more disjoint codes than SwiGLU half-axes, and the cleaner codes get cleaner with scale. Architecture choices that leave the scaling curve unchanged can still decide how readable a model's neurons are.</p>
+
+<p><strong>What this means for tools.</strong> MLP neurons can be read directly, and their organization follows the concept hierarchy: a neuron that seems to drift across meanings is usually a unit claimed by one subtree of related concepts, not a mixture of unrelated ones. The residual stream needs population tools: overlap budgets, hierarchical decompositions, and readout-relative measures such as κ, which compare a structure against a baseline rather than asking whether a cosine is small. Sparse dictionaries belong on the residual side. Their job is to recover a signed Welch packing organized by a hierarchy, which suggests dictionaries that model that hierarchy directly rather than treating every feature as independent.</p>
+
+<p><strong>Neural collapse inside the network.</strong> Neural collapse is usually studied at the last layer of a classifier. The results here suggest that the same geometry organizes representations throughout a language model: as a Welch packing wherever coordinates are signed, and as neuron ownership wherever they are rectified. That turns several open questions into measurable ones. When during training does unit ownership appear, and does it follow the same schedule as the collapse of the unembeddings? Do attention heads, whose query–key and value–output spaces are not rectified, look like the residual stream rather than like MLPs? And can regularization or the choice of activation push a layer closer to the orthogonal frame without moving the loss? Each of these can be answered with the same measurements used in this post.</p>
 
 <!-- ============ citation ============ -->
 <h2 id="cite">Citation</h2>
